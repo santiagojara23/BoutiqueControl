@@ -19,22 +19,35 @@ const formatoGuaranies = new Intl.NumberFormat("es-PY", {
 // - ^\d{1,3}(\.\d{3})+$   -> grupos de miles con punto, ej: 1.500 o 1.250.000
 const PATRON_ENTERO = /^(\d+|\d{1,3}(\.\d{3})+)$/;
 
+// Datos de cada campo para armar mensajes de error específicos
+const CAMPO_PRECIO = { nombre: "el precio", ejemplo: "150.000" };
+const CAMPO_CANTIDAD = { nombre: "la cantidad", ejemplo: "3" };
+
 // Convierte el texto de un campo en un número entero mayor a cero.
+// "campo" trae el nombre y un ejemplo propio de ese campo (precio o cantidad).
 // Devuelve { valor } si es válido, o { error } con el motivo si no lo es.
-function leerEnteroPositivo(texto, nombreCampo) {
+function leerEnteroPositivo(texto, campo) {
   const limpio = texto.trim();
+  const nombre = capitalizar(campo.nombre);
+  const ejemplo = `(ej: ${campo.ejemplo})`;
 
   if (limpio === "") {
-    return { error: `Falta completar ${nombreCampo}.` };
+    return { error: `Falta completar ${campo.nombre} ${ejemplo}.` };
   }
 
-  if (limpio.startsWith("-")) {
-    return { error: `${capitalizar(nombreCampo)} no puede ser negativo.` };
+  // Negativo: un "-" seguido de un número (ej: -5000). "-abc" cae en el error de formato.
+  if (/^-[\d.,]+$/.test(limpio)) {
+    return { error: `${nombre} no puede ser negativo ${ejemplo}.` };
+  }
+
+  // Un 0 adelante de otros dígitos (ej: 0.500 o 007) es ambiguo: lo rechazamos
+  if (/^0[\d.]/.test(limpio)) {
+    return { error: `${nombre} no puede empezar con 0 ${ejemplo}.` };
   }
 
   if (!PATRON_ENTERO.test(limpio)) {
     return {
-      error: `${capitalizar(nombreCampo)} debe ser un número entero, sin decimales ni letras (ej: 150.000).`,
+      error: `${nombre} debe ser un número entero, sin decimales ni letras ${ejemplo}.`,
     };
   }
 
@@ -42,12 +55,12 @@ function leerEnteroPositivo(texto, nombreCampo) {
   const valor = Number(limpio.replaceAll(".", ""));
 
   if (valor === 0) {
-    return { error: `${capitalizar(nombreCampo)} debe ser mayor a cero.` };
+    return { error: `${nombre} debe ser mayor a cero ${ejemplo}.` };
   }
 
   // Protección: números tan grandes que JavaScript ya no los representa con exactitud
   if (!Number.isSafeInteger(valor)) {
-    return { error: `${capitalizar(nombreCampo)} es demasiado grande.` };
+    return { error: `${nombre} es demasiado grande.` };
   }
 
   return { valor };
@@ -99,8 +112,8 @@ function marcarCampo(campo, esInvalido) {
 formulario.addEventListener("submit", (evento) => {
   evento.preventDefault(); // evita que la página se recargue
 
-  const precio = leerEnteroPositivo(campoPrecio.value, "el precio");
-  const cantidad = leerEnteroPositivo(campoCantidad.value, "la cantidad");
+  const precio = leerEnteroPositivo(campoPrecio.value, CAMPO_PRECIO);
+  const cantidad = leerEnteroPositivo(campoCantidad.value, CAMPO_CANTIDAD);
 
   marcarCampo(campoPrecio, Boolean(precio.error));
   marcarCampo(campoCantidad, Boolean(cantidad.error));
@@ -122,12 +135,26 @@ formulario.addEventListener("submit", (evento) => {
   mostrarResultado(precio.valor, cantidad.valor, importe);
 });
 
+// Oculta el resultado o los errores que estén en pantalla
+function ocultarMensaje() {
+  mensaje.hidden = true;
+  mensaje.innerHTML = "";
+}
+
+// Si Ana modifica un campo después de calcular, el resultado anterior ya no
+// corresponde a los datos: lo ocultamos hasta que vuelva a presionar "Calcular".
+for (const campo of [campoPrecio, campoCantidad]) {
+  campo.addEventListener("input", () => {
+    ocultarMensaje();
+    marcarCampo(campo, false); // quita el rojo del campo que está corrigiendo
+  });
+}
+
 // Al presionar "Limpiar": vacía campos, quita marcas y oculta el mensaje
 botonLimpiar.addEventListener("click", () => {
   formulario.reset();
   marcarCampo(campoPrecio, false);
   marcarCampo(campoCantidad, false);
-  mensaje.hidden = true;
-  mensaje.innerHTML = "";
+  ocultarMensaje();
   campoPrecio.focus();
 });
