@@ -1,0 +1,116 @@
+/* Estilos generales: simple y legible para usar en el mostrador */
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+.tarjeta {
+  width: 100%;
+  max-width: 420px;
+  background: #ffffff;
+  border-radius: 16px;
+  padding: 28px;
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.08);
+}
+
+h1 {
+  margin: 0 0 4px;
+  color: #0b2545;
+}
+
+.subtitulo {
+  margin: 0 0 24px;
+  color: #475569;
+}
+
+label {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+
+input {
+  width: 100%;
+  margin-bottom: 18px;
+  padding: 12px;
+  font-size: 1.2rem;
+  border: 2px solid #cbd5e1;
+  border-radius: 10px;
+}
+
+input:focus {
+  outline: none;
+  border-color: #13315c;
+}
+
+/* Campo marcado como inválido */
+input.invalido {
+  border-color: #dc2626;
+  background: #fef2f2;
+}
+
+.botones {
+  display: flex;
+  gap: 12px;
+}
+
+button {
+  flex: 1;
+  padding: 12px;
+  font-size: 1rem;
+  font-weight: 600;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.principal {
+  background: #13315c;
+  color: #ffffff;
+  border: none;
+}
+
+.secundario {
+  background: #ffffff;
+  color: #13315c;
+  border: 2px solid #13315c;
+}
+
+/* Zona de resultado / error */
+.mensaje {
+  margin-top: 24px;
+  padding: 16px;
+  border-radius: 10px;
+  font-size: 1.1rem;
+}
+
+.mensaje.exito {
+  background: #ecfdf5;
+  color: #065f46;
+}
+
+.mensaje.exito strong {
+  display: block;
+  margin-top: 4px;
+  font-size: 2rem;
+}
+
+.mensaje.error {
+  background: #fef2f2;
+  color: #991b1b;
+}
+
+.mensaje.error ul {
+  margin: 0;
+  padding-left: 20px;
+}
