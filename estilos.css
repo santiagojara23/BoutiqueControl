@@ -1,116 +1,303 @@
-/* Estilos generales: simple y legible para usar en el mostrador */
+/* ===== Estilos de la Caja rápida =====
+   Paleta tomada de la guía del programa:
+   azul noche de fondo, tarjetas azules, acento celeste y textos claros. */
+:root {
+  --azul-noche: #0b2545;
+  --azul-tarjeta: #13315c;
+  --azul-borde: #1f4677;
+  --celeste: #5fd3e6;
+  --texto-claro: #e8eef6;
+  --texto-suave: #9fb3cc;
+  --fondo-claro: #f2f6fa;
+  --rojo: #f87171;
+  --radio: 18px;
+}
+
 * {
   box-sizing: border-box;
 }
 
 body {
+  position: relative;
   margin: 0;
   min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 16px;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  background: #f1f5f9;
-  color: #0f172a;
+  overflow-x: hidden;
+  font-family: "Lato", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--azul-noche);
+  color: var(--texto-claro);
 }
 
-.tarjeta {
-  width: 100%;
-  max-width: 420px;
-  background: #ffffff;
-  border-radius: 16px;
-  padding: 28px;
-  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.08);
+/* Líneas diagonales en la esquina superior derecha */
+.decoracion {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 320px;
+  height: 220px;
+  background: repeating-linear-gradient(
+    -60deg,
+    transparent 0 26px,
+    rgba(95, 211, 230, 0.12) 26px 27px
+  );
+  -webkit-mask-image: linear-gradient(to bottom left, #000 30%, transparent 75%);
+  mask-image: linear-gradient(to bottom left, #000 30%, transparent 75%);
+  pointer-events: none;
+}
+
+.contenedor {
+  position: relative;
+  max-width: 460px;
+  margin: 0 auto;
+  padding: 40px 20px 28px;
+}
+
+/* ----- Encabezado ----- */
+.etiqueta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 22px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--celeste);
+}
+
+.barra {
+  width: 40px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--celeste);
 }
 
 h1 {
-  margin: 0 0 4px;
-  color: #0b2545;
+  margin: 0;
+  font-size: 3.2rem;
+  font-weight: 900;
+  line-height: 1;
+  text-transform: uppercase;
+  color: #ffffff;
+}
+
+h1 span {
+  display: block;
+  color: var(--celeste);
 }
 
 .subtitulo {
-  margin: 0 0 24px;
-  color: #475569;
+  margin: 14px 0 28px;
+  font-size: 1.1rem;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--texto-claro);
+}
+
+/* ----- Tarjeta principal ----- */
+.tarjeta {
+  padding: 26px;
+  border: 1px solid var(--azul-borde);
+  border-radius: var(--radio);
+  background: var(--azul-tarjeta);
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+}
+
+.campo {
+  margin-bottom: 20px;
 }
 
 label {
   display: block;
-  margin-bottom: 6px;
-  font-weight: 600;
+  margin-bottom: 8px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--texto-suave);
 }
 
 input {
   width: 100%;
-  margin-bottom: 18px;
-  padding: 12px;
-  font-size: 1.2rem;
-  border: 2px solid #cbd5e1;
-  border-radius: 10px;
+  padding: 14px 16px;
+  font-family: inherit;
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: var(--azul-noche);
+  background: var(--fondo-claro);
+  border: 2px solid transparent;
+  border-radius: 12px;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+input::placeholder {
+  font-weight: 400;
+  color: #9aa9bb;
 }
 
 input:focus {
   outline: none;
-  border-color: #13315c;
+  border-color: var(--celeste);
+  box-shadow: 0 0 0 4px rgba(95, 211, 230, 0.25);
+}
+
+/* Campo de precio con "Gs." a la izquierda */
+.entrada-con-prefijo {
+  position: relative;
+}
+
+.prefijo {
+  position: absolute;
+  top: 50%;
+  left: 16px;
+  transform: translateY(-50%);
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--azul-tarjeta);
+  pointer-events: none;
+}
+
+.entrada-con-prefijo input {
+  padding-left: 58px;
 }
 
 /* Campo marcado como inválido */
 input.invalido {
-  border-color: #dc2626;
-  background: #fef2f2;
+  border-color: #ef4444;
+  background: #fff1f1;
+  box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.3);
 }
 
+/* ----- Botones ----- */
 .botones {
   display: flex;
   gap: 12px;
+  margin-top: 6px;
 }
 
 button {
   flex: 1;
-  padding: 12px;
-  font-size: 1rem;
-  font-weight: 600;
-  border-radius: 10px;
+  padding: 15px;
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  border-radius: 12px;
   cursor: pointer;
+  transition: transform 0.1s, filter 0.15s, background 0.15s;
+}
+
+button:active {
+  transform: scale(0.98);
 }
 
 .principal {
-  background: #13315c;
-  color: #ffffff;
   border: none;
+  color: var(--azul-noche);
+  background: var(--celeste);
+}
+
+.principal:hover {
+  filter: brightness(1.08);
 }
 
 .secundario {
-  background: #ffffff;
-  color: #13315c;
-  border: 2px solid #13315c;
+  border: 2px solid var(--azul-borde);
+  color: var(--texto-claro);
+  background: transparent;
 }
 
-/* Zona de resultado / error */
+.secundario:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+button:focus-visible {
+  outline: 3px solid #ffffff;
+  outline-offset: 2px;
+}
+
+/* ----- Resultado y errores ----- */
 .mensaje {
   margin-top: 24px;
-  padding: 16px;
-  border-radius: 10px;
-  font-size: 1.1rem;
+  padding: 20px;
+  border-radius: 14px;
+  animation: aparecer 0.2s ease-out;
 }
 
+@keyframes aparecer {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Resultado: estilo "tarjeta de dato" como las de la portada (3 MESES, 60 MIN...) */
 .mensaje.exito {
-  background: #ecfdf5;
-  color: #065f46;
+  background: var(--azul-noche);
+  border: 1px solid var(--azul-borde);
+}
+
+.mensaje.exito::before {
+  content: "Importe total";
+  display: block;
+  margin-bottom: 6px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--texto-suave);
+}
+
+.mensaje.exito span {
+  color: var(--texto-suave);
 }
 
 .mensaje.exito strong {
   display: block;
   margin-top: 4px;
-  font-size: 2rem;
+  font-size: 2.6rem;
+  font-weight: 900;
+  line-height: 1.1;
+  color: var(--celeste);
 }
 
 .mensaje.error {
-  background: #fef2f2;
-  color: #991b1b;
+  color: #ffe4e4;
+  background: rgba(248, 113, 113, 0.12);
+  border: 1px solid rgba(248, 113, 113, 0.45);
 }
 
 .mensaje.error ul {
   margin: 0;
   padding-left: 20px;
+  line-height: 1.6;
+}
+
+/* ----- Pie de página ----- */
+.pie {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 26px;
+  padding-top: 14px;
+  border-top: 1px solid var(--azul-borde);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--texto-suave);
+}
+
+/* Pantallas chicas (celular) */
+@media (max-width: 380px) {
+  h1 {
+    font-size: 2.6rem;
+  }
+
+  .mensaje.exito strong {
+    font-size: 2.1rem;
+  }
 }

@@ -4,30 +4,54 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Caja rápida · BoutiqueControl</title>
+  <!-- Tipografía Lato, la misma familia que usa la guía del programa -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="estilos.css">
 </head>
 <body>
-  <main class="tarjeta">
-    <h1>Caja rápida</h1>
-    <p class="subtitulo">Calculá el importe de una prenda según su precio y cantidad.</p>
+  <!-- Líneas diagonales decorativas, como en la portada de la guía -->
+  <div class="decoracion" aria-hidden="true"></div>
 
-    <!-- novalidate: la validación la hacemos nosotros en app.js -->
-    <form id="formulario" novalidate>
-      <label for="precio">Precio unitario (Gs.)</label>
-      <input id="precio" type="text" inputmode="numeric" autocomplete="off" placeholder="Ej: 150.000">
+  <div class="contenedor">
+    <header class="encabezado">
+      <p class="etiqueta"><span class="barra"></span>BoutiqueControl / Ana Lucía</p>
+      <h1>Caja <span>rápida</span></h1>
+      <p class="subtitulo">Calculá el importe de una prenda según su precio y cantidad.</p>
+    </header>
 
-      <label for="cantidad">Cantidad</label>
-      <input id="cantidad" type="text" inputmode="numeric" autocomplete="off" placeholder="Ej: 3">
+    <main class="tarjeta">
+      <!-- novalidate: la validación la hacemos nosotros en app.js -->
+      <form id="formulario" novalidate>
+        <div class="campo">
+          <label for="precio">Precio unitario</label>
+          <div class="entrada-con-prefijo">
+            <span class="prefijo">Gs.</span>
+            <input id="precio" type="text" inputmode="numeric" autocomplete="off" placeholder="Ej: 150.000">
+          </div>
+        </div>
 
-      <div class="botones">
-        <button type="submit" class="principal">Calcular</button>
-        <button type="button" id="limpiar" class="secundario">Limpiar</button>
-      </div>
-    </form>
+        <div class="campo">
+          <label for="cantidad">Cantidad</label>
+          <input id="cantidad" type="text" inputmode="numeric" autocomplete="off" placeholder="Ej: 3">
+        </div>
 
-    <!-- Aquí se muestra el resultado o el mensaje de error -->
-    <div id="mensaje" class="mensaje" aria-live="polite" hidden></div>
-  </main>
+        <div class="botones">
+          <button type="submit" class="principal">Calcular</button>
+          <button type="button" id="limpiar" class="secundario">Limpiar</button>
+        </div>
+      </form>
+
+      <!-- Aquí se muestra el resultado o el mensaje de error -->
+      <div id="mensaje" class="mensaje" aria-live="polite" hidden></div>
+    </main>
+
+    <footer class="pie">
+      <span>Boutique · Mostrador</span>
+      <span>Datos ficticios</span>
+    </footer>
+  </div>
 
   <script src="app.js"></script>
 </body>
