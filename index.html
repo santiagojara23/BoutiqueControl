@@ -18,12 +18,20 @@
     <header class="encabezado">
       <p class="etiqueta"><span class="barra"></span>BoutiqueControl / Ana Lucía</p>
       <h1>Caja <span>rápida</span></h1>
-      <p class="subtitulo">Calculá el importe de una prenda según su precio y cantidad.</p>
+      <p class="subtitulo">Elegí una prenda de la lista, indicá la cantidad y calculá el importe.</p>
     </header>
 
     <main class="tarjeta">
       <!-- novalidate: la validación la hacemos nosotros en app.js -->
       <form id="formulario" novalidate>
+        <!-- Lista de prendas: se arma desde prendas.js. Cada tarjeta es un botón de opción (radio). -->
+        <fieldset class="campo lista-prendas">
+          <legend>Prenda</legend>
+          <div id="prendas" class="prendas"></div>
+          <!-- Muestra en texto cuál prenda está elegida ahora -->
+          <p id="prenda-elegida" class="prenda-elegida" aria-live="polite">Ninguna prenda elegida. Podés escribir el precio a mano.</p>
+        </fieldset>
+
         <div class="campo">
           <label for="precio">Precio unitario</label>
           <div class="entrada-con-prefijo">
@@ -53,6 +61,7 @@
     </footer>
   </div>
 
+  <script src="prendas.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

@@ -46,7 +46,7 @@ body {
 
 .contenedor {
   position: relative;
-  max-width: 460px;
+  max-width: 520px;
   margin: 0 auto;
   padding: 40px 20px 28px;
 }
@@ -167,6 +167,112 @@ input.invalido {
   box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.3);
 }
 
+/* ----- Lista de prendas (Día 02) ----- */
+fieldset.lista-prendas {
+  margin: 0 0 20px;
+  padding: 0;
+  border: none;
+}
+
+/* El título "Prenda" se ve igual que las demás etiquetas */
+.lista-prendas legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--texto-suave);
+}
+
+.prendas {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.tarjeta-prenda {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 0;
+  padding: 12px 14px;
+  border: 2px solid var(--azul-borde);
+  border-radius: 12px;
+  background: var(--azul-noche);
+  font-size: 1rem;
+  letter-spacing: normal;
+  text-transform: none;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.tarjeta-prenda:hover {
+  border-color: var(--texto-suave);
+}
+
+/* El radio queda oculto a la vista, pero sigue funcionando con teclado y lectores de pantalla */
+.tarjeta-prenda input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+
+.prenda-nombre {
+  font-weight: 900;
+  color: #ffffff;
+}
+
+/* Talle y color: lo que diferencia dos jeans con el mismo nombre */
+.prenda-detalle {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--celeste);
+}
+
+.prenda-precio {
+  font-size: 0.9rem;
+  color: var(--texto-suave);
+}
+
+/* Prenda elegida: borde celeste, fondo más claro y una tilde */
+.tarjeta-prenda:has(input:checked) {
+  border-color: var(--celeste);
+  background: rgba(95, 211, 230, 0.14);
+}
+
+.tarjeta-prenda:has(input:checked)::after {
+  content: "✓";
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  font-size: 0.8rem;
+  font-weight: 900;
+  color: var(--azul-noche);
+  background: var(--celeste);
+}
+
+/* Al moverse con el teclado (Tab y flechas) se ve qué tarjeta tiene el foco */
+.tarjeta-prenda:has(input:focus-visible) {
+  outline: 3px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.prenda-elegida {
+  margin: 10px 0 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--texto-claro);
+}
+
 /* ----- Botones ----- */
 .botones {
   display: flex;
@@ -256,6 +362,14 @@ button:focus-visible {
   color: var(--texto-suave);
 }
 
+/* Nombre de la prenda arriba del cálculo */
+.mensaje.exito .resultado-prenda {
+  display: block;
+  margin-bottom: 4px;
+  font-weight: 900;
+  color: #ffffff;
+}
+
 .mensaje.exito strong {
   display: block;
   margin-top: 4px;
@@ -293,6 +407,10 @@ button:focus-visible {
 
 /* Pantallas chicas (celular) */
 @media (max-width: 380px) {
+  .prendas {
+    grid-template-columns: 1fr;
+  }
+
   h1 {
     font-size: 2.6rem;
   }
