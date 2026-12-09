@@ -341,42 +341,12 @@ button:focus-visible {
   }
 }
 
-/* Resultado: estilo "tarjeta de dato" como las de la portada (3 MESES, 60 MIN...) */
+/* Aviso de "Agregado: ..." después de sumar una prenda al carrito */
 .mensaje.exito {
-  background: var(--azul-noche);
-  border: 1px solid var(--azul-borde);
-}
-
-.mensaje.exito::before {
-  content: "Importe total";
-  display: block;
-  margin-bottom: 6px;
-  font-size: 0.8rem;
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--texto-suave);
-}
-
-.mensaje.exito span {
-  color: var(--texto-suave);
-}
-
-/* Nombre de la prenda arriba del cálculo */
-.mensaje.exito .resultado-prenda {
-  display: block;
-  margin-bottom: 4px;
-  font-weight: 900;
-  color: #ffffff;
-}
-
-.mensaje.exito strong {
-  display: block;
-  margin-top: 4px;
-  font-size: 2.6rem;
-  font-weight: 900;
-  line-height: 1.1;
   color: var(--celeste);
+  background: rgba(95, 211, 230, 0.1);
+  border: 1px solid rgba(95, 211, 230, 0.4);
 }
 
 .mensaje.error {
@@ -389,6 +359,117 @@ button:focus-visible {
   margin: 0;
   padding-left: 20px;
   line-height: 1.6;
+}
+
+/* ----- Carrito (Día 03) ----- */
+.carrito {
+  margin-top: 20px;
+}
+
+.carrito h2 {
+  margin: 0 0 14px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--texto-suave);
+}
+
+.renglones {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Cada renglón: nombre y botón Quitar arriba; cantidad, precio y subtotal abajo */
+.renglon {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 12px;
+  align-items: center;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--azul-borde);
+}
+
+.renglon-nombre {
+  font-weight: 900;
+  color: #ffffff;
+}
+
+.renglon-detalle {
+  grid-column: 1;
+  font-size: 0.95rem;
+  color: var(--texto-suave);
+}
+
+.renglon-subtotal {
+  grid-column: 2;
+  grid-row: 2;
+  font-size: 1.1rem;
+  font-weight: 900;
+  color: var(--celeste);
+  text-align: right;
+}
+
+.renglon-aviso {
+  grid-column: 1 / -1;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #fcd34d;
+}
+
+/* Botón chico "Quitar" (no ocupa todo el ancho como los otros) */
+button.quitar {
+  flex: none;
+  grid-column: 2;
+  grid-row: 1;
+  padding: 6px 12px;
+  font-size: 0.75rem;
+  border: 1px solid rgba(248, 113, 113, 0.6);
+  color: #ffe4e4;
+  background: transparent;
+}
+
+button.quitar:hover {
+  background: rgba(248, 113, 113, 0.15);
+}
+
+.carrito-vacio {
+  margin: 0;
+  padding: 12px 0;
+  color: var(--texto-suave);
+}
+
+.total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin: 16px 0 18px;
+}
+
+.total span {
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--texto-suave);
+}
+
+.total strong {
+  font-size: 2.2rem;
+  font-weight: 900;
+  line-height: 1.1;
+  color: var(--celeste);
+}
+
+#nueva-compra {
+  width: 100%;
+}
+
+button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
 }
 
 /* ----- Pie de página ----- */
@@ -415,7 +496,7 @@ button:focus-visible {
     font-size: 2.6rem;
   }
 
-  .mensaje.exito strong {
-    font-size: 2.1rem;
+  .total strong {
+    font-size: 1.8rem;
   }
 }

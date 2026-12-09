@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Caja rápida · BoutiqueControl</title>
+  <title>Carrito · BoutiqueControl</title>
   <!-- Tipografía Lato, la misma familia que usa la guía del programa -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -18,7 +18,7 @@
     <header class="encabezado">
       <p class="etiqueta"><span class="barra"></span>BoutiqueControl / Ana Lucía</p>
       <h1>Caja <span>rápida</span></h1>
-      <p class="subtitulo">Elegí una prenda de la lista, indicá la cantidad y calculá el importe.</p>
+      <p class="subtitulo">Agregá las prendas que lleva la clienta y mirá el total de la compra.</p>
     </header>
 
     <main class="tarjeta">
@@ -29,8 +29,14 @@
           <legend>Prenda</legend>
           <div id="prendas" class="prendas"></div>
           <!-- Muestra en texto cuál prenda está elegida ahora -->
-          <p id="prenda-elegida" class="prenda-elegida" aria-live="polite">Ninguna prenda elegida. Podés escribir el precio a mano.</p>
+          <p id="prenda-elegida" class="prenda-elegida" aria-live="polite">Ninguna prenda elegida. Podés escribir el nombre y el precio a mano.</p>
         </fieldset>
+
+        <!-- Nombre a mano (Día 03): solo se muestra si no hay prenda elegida, para algo que no está en la lista -->
+        <div class="campo" id="campo-nombre">
+          <label for="nombre">Nombre de la prenda (si no está en la lista)</label>
+          <input id="nombre" type="text" maxlength="60" autocomplete="off" placeholder="Ej: Blusa blanca">
+        </div>
 
         <div class="campo">
           <label for="precio">Precio unitario</label>
@@ -46,14 +52,28 @@
         </div>
 
         <div class="botones">
-          <button type="submit" class="principal">Calcular</button>
+          <button type="submit" class="principal">Agregar al carrito</button>
           <button type="button" id="limpiar" class="secundario">Limpiar</button>
         </div>
       </form>
 
-      <!-- Aquí se muestra el resultado o el mensaje de error -->
+      <!-- Aquí se muestra el aviso de "agregado" o los mensajes de error -->
       <div id="mensaje" class="mensaje" aria-live="polite" hidden></div>
     </main>
+
+    <!-- Carrito (Día 03): la lista de renglones la arma app.js desde el array "carrito" -->
+    <section class="tarjeta carrito" aria-labelledby="titulo-carrito">
+      <h2 id="titulo-carrito">Carrito</h2>
+      <ul id="renglones" class="renglones"></ul>
+      <p id="carrito-vacio" class="carrito-vacio">El carrito está vacío.</p>
+
+      <div class="total">
+        <span>Total de la compra</span>
+        <strong id="total" aria-live="polite">Gs. 0</strong>
+      </div>
+
+      <button type="button" id="nueva-compra" class="secundario">Nueva compra</button>
+    </section>
 
     <footer class="pie">
       <span>Boutique · Mostrador</span>
