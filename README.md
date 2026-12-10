@@ -6,6 +6,7 @@ Clienta: Ana Lucía (boutique). Datos ficticios.
 - **Desafío 01:** caja con precio y cantidad, validaciones y formato en guaraníes.
 - **Desafío 02:** lista de prendas. Al elegir una, su precio se carga solo en la caja.
 - **Desafío 03:** carrito de compras con varias prendas, subtotal por renglón y total de la compra.
+- **Desafío 04:** corregir la compra sin empezar de nuevo: cambiar la cantidad de un renglón o quitarlo, sin tocar los demás.
 
 ## Cómo abrirla
 Abrí `index.html` con doble clic (Chrome, Edge o Firefox). No necesita instalar nada.
@@ -14,8 +15,8 @@ Abrí `index.html` con doble clic (Chrome, Edge o Firefox). No necesita instalar
 - `index.html`: estructura de la página (campos, botones, zona de resultado).
 - `estilos.css`: diseño visual.
 - `prendas.js`: lista de prendas ficticias (nombre, talle, color y precio). Para agregar una prenda, se suma una línea acá.
-- `app.js`: arma las tarjetas de prendas, carga el precio, valida, maneja el carrito (agregar, juntar, quitar, total), lo muestra en pantalla y maneja los botones.
-- `evidencias/`: capturas de las pruebas del día 01. Las del día 02 están en `evidencias/dia-02/` y las del día 03 en `evidencias/dia-03/`.
+- `app.js`: arma las tarjetas de prendas, carga el precio, valida, maneja el carrito (agregar, juntar, cambiar cantidad, quitar, total), lo muestra en pantalla y maneja los botones.
+- `evidencias/`: capturas de las pruebas del día 01. Las de cada día siguiente están en `evidencias/dia-02/`, `evidencias/dia-03/` y `evidencias/dia-04/`.
 - `estudio/`: registro de estudio de cada desafío.
 
 ## Reglas
@@ -111,6 +112,62 @@ Comprobadas en el navegador (Chromium) con un script de Playwright: 38 comprobac
 | Nueva compra | Presionar Nueva compra | Carrito vacío y total Gs. 0 | ✅ | `nueva-compra.png` |
 | Teclado | Enter en la cantidad | Agrega la prenda | ✅ | — |
 | Celular | Pantalla de 375 px | Todo se lee sin desplazar de costado | ✅ | `celular.png` |
+
+## Desafío 04: Ana cambió de idea
+
+### El pedido de Ana
+Una clienta dejó una blusa y cambió la cantidad de jeans. Ana necesita **quitar o cambiar prendas sin perder las demás** y sin empezar la compra de nuevo.
+
+### Lo que se conserva
+- Las demás prendas del carrito, con sus cantidades y precios (también los precios con descuento).
+- Todas las reglas de los días anteriores: validaciones, juntar la misma prenda al mismo precio, renglón aparte con descuento, prendas a mano, Limpiar y Nueva compra.
+
+### Cómo se usa
+- Cada renglón del carrito tiene un campo **Cantidad** con el número actual y un botón **Cambiar** (también funciona con Enter).
+- El botón **Quitar** saca ese renglón (ya estaba desde el día 03).
+- Después de cada cambio, el subtotal del renglón y el total se recalculan solos, y abajo del total aparece qué se cambió: "Cantidad cambiada: … → 4" o "Quitado: …".
+
+### Decisiones para confirmar con Ana en la demostración
+- **Cantidad 0 no quita la prenda:** se rechaza con el aviso "Para sacar la prenda, usá Quitar", para que no se borre una prenda por error al escribir.
+- **Quitar no pide confirmación**, igual que en el día 03: es un toque y la prenda se puede volver a agregar.
+- **El cambio se confirma con Cambiar o Enter.** Si Ana escribe otro número y no confirma, el renglón avisa "Sin guardar" y el total no cambia.
+
+### Cómo funciona por dentro
+- Cada renglón tiene un **id**: un número único (1, 2, 3…) que recibe al entrar al carrito y que nunca se repite ni cambia, aunque se quiten renglones.
+- **Cambiar** y **Quitar** buscan el renglón por su `id`, no por el nombre. Esto importa porque dos renglones pueden tener el **mismo nombre**: "Jean Recto · Talle 38 · Azul claro" a Gs. 180.000 y el mismo jean con descuento a Gs. 150.000. Si se buscara por nombre, se cambiaría el renglón equivocado.
+- La `clave` (prenda + precio) se sigue usando solo para decidir si una prenda nueva se junta con un renglón que ya está.
+- `cambiarCantidad(id, texto)` encuentra el renglón con `find`, valida el texto con las mismas reglas de siempre (`leerEnteroPositivo`), prueba cómo quedaría el total y recién ahí cambia **solo** la cantidad de ese renglón. Si algo está mal, devuelve el error y no toca el carrito.
+- `quitarDelCarrito(id)` arma un carrito nuevo con `filter`, dejando todos los renglones menos ese.
+- Después de cada cambio, `mostrarCarrito()` vuelve a dibujar el carrito desde el array, así la pantalla siempre coincide con los datos.
+
+### Pruebas del día 04
+Comprobadas en el navegador (Chromium) con un script de Playwright: 53 comprobaciones, todas correctas. La compra de prueba es: Jean Recto 38 × 2, Jean Mom 36 Negro × 1, Jean Skinny 40 × 3 y Jean Recto 38 con descuento (150.000) × 1. Total: Gs. 1.225.000.
+
+| Caso | Acción | Resultado esperado | Resultado obtenido | Captura |
+|---|---|---|---|---|
+| Antes (día 03) | Misma compra en la versión aprobada | No hay forma de cambiar la cantidad | ✅ | `antes-dia-03.png` |
+| Después (día 04) | Misma compra en la versión nueva | Cada renglón con su campo Cantidad y botón Cambiar | ✅ | `despues-dia-04.png` |
+| Cambiar cantidad | Jean Recto 38 (lista): 2 → 4 | Subtotal 720.000; total Gs. 1.585.000 | ✅ | `cambiar-cantidad.png` |
+| Los demás no cambian | (después de cambiar) | Mom 1 × 220.000, Skinny 3 × 495.000 iguales | ✅ | `cambiar-cantidad.png` |
+| Mismo nombre, otro renglón | (después de cambiar) | El Jean Recto 38 con descuento sigue en 1 × 150.000 | ✅ | `cambiar-cantidad.png` |
+| Quitar | Quitar Jean Mom 36 Negro | Desaparece; los demás iguales; total Gs. 1.365.000 | ✅ | `quitar-prenda.png` |
+| Cantidad 0 | Skinny: 3 → 0 | "Para sacar la prenda, usá Quitar… sigue en 3"; total igual | ✅ | `cantidad-cero.png` |
+| Cantidad negativa | -1 | "No puede ser negativa… sigue en 3"; total igual | ✅ | `cantidad-negativa.png` |
+| Cantidad decimal | 1,5 | Error de número entero; total igual | ✅ | `cantidad-decimal.png` |
+| Cantidad con letras | dos | Error de número entero; total igual | ✅ | `cantidad-letras.png` |
+| Cantidad vacía | (vacío) | "Falta completar la cantidad"; total igual | ✅ | `cantidad-vacia.png` |
+| Empieza con 0 | 007 | "No puede empezar con 0"; total igual | ✅ | — |
+| Corregir un error | Escribir en el campo marcado | Se quita el rojo | ✅ | — |
+| Sin guardar | Escribir 5 sin confirmar | Aviso "Sin guardar"; el total no cambia | ✅ | `sin-guardar.png` |
+| Enter | Enter en el campo | Skinny 5 × 825.000; total Gs. 1.695.000 | ✅ | — |
+| Regresión: juntar | Agregar Jean Recto 38 × 1 (lista) | Se junta con el renglón editado: 4 + 1 = 5 | ✅ | — |
+| Regresión: validaciones | Agregar con cantidad 0 desde el formulario | No se agrega, como en el día 03 | ✅ | — |
+| Regresión: a mano | "Blusa blanca" × 2 + "blusa  BLANCA" × 1, después cambiar a 1 | Un renglón; se edita igual que los demás | ✅ | — |
+| Total demasiado grande | Precio 9.000.000.000, cambiar cantidad a 9.000.000 | Error; no se cambia | ✅ | — |
+| Quitar todo | Quitar todos los renglones | "El carrito está vacío", Gs. 0, Nueva compra desactivado | ✅ | — |
+| Nueva compra | Después de editar | Carrito vacío y aviso oculto | ✅ | — |
+| Celular | Pantalla de 375 px | Todo se lee sin desplazar de costado | ✅ | `celular.png` |
+| Consola | Todas las pruebas | Sin errores de JavaScript | ✅ | — |
 
 ## Pruebas realizadas (día 01)
 | Caso | Precio | Cantidad | Resultado |

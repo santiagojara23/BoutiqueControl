@@ -18,7 +18,7 @@
     <header class="encabezado">
       <p class="etiqueta"><span class="barra"></span>BoutiqueControl / Ana Lucía</p>
       <h1>Caja <span>rápida</span></h1>
-      <p class="subtitulo">Agregá las prendas que lleva la clienta y mirá el total de la compra.</p>
+      <p class="subtitulo">Agregá las prendas que lleva la clienta y mirá el total de la compra. Si cambia de idea, corregí la cantidad o quitá la prenda.</p>
     </header>
 
     <main class="tarjeta">
@@ -71,6 +71,9 @@
         <span>Total de la compra</span>
         <strong id="total" aria-live="polite">Gs. 0</strong>
       </div>
+
+      <!-- Aviso del último cambio en el carrito (Día 04): "Cantidad cambiada…" o "Quitado…" -->
+      <p id="aviso-carrito" class="aviso-carrito" aria-live="polite" hidden></p>
 
       <button type="button" id="nueva-compra" class="secundario">Nueva compra</button>
     </section>

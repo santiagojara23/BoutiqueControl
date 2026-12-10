@@ -2,6 +2,7 @@
 // Día 01: calcula precio x cantidad en guaraníes y avisa si los datos son inválidos.
 // Día 02: Ana elige una prenda de la lista (prendas.js) y su precio se carga solo.
 // Día 03: las prendas se agregan a un carrito, con subtotal por renglón y total de la compra.
+// Día 04: Ana puede cambiar la cantidad de un renglón o quitarlo sin tocar los demás.
 
 // Referencias a los elementos de la página
 const formulario = document.getElementById("formulario");
@@ -18,6 +19,7 @@ const listaRenglones = document.getElementById("renglones");
 const textoCarritoVacio = document.getElementById("carrito-vacio");
 const textoTotal = document.getElementById("total");
 const botonNuevaCompra = document.getElementById("nueva-compra");
+const avisoCarrito = document.getElementById("aviso-carrito");
 
 // Formateador de moneda paraguaya: 450000 -> "Gs. 450.000"
 const formatoGuaranies = new Intl.NumberFormat("es-PY", {
@@ -162,12 +164,19 @@ crearTarjetasPrendas();
 // ===== Carrito =====
 
 // El carrito es un array (lista) de renglones. Cada renglón es un objeto:
-// { clave, nombre, precio, cantidad, precioLista }
-// - clave: identifica el renglón. Se arma con la prenda y el precio, así
-//   el mismo jean al mismo precio se junta en un renglón, y con otro precio
-//   (un descuento) queda en un renglón aparte (acordado con Ana).
+// { id, clave, nombre, precio, cantidad, precioLista }
+// - id (Día 04): número único del renglón (1, 2, 3...). Nunca se repite ni cambia,
+//   por eso se usa para encontrar el renglón exacto al cambiar la cantidad o quitarlo.
+//   No se busca por nombre: dos renglones pueden tener el mismo nombre
+//   (el mismo jean a precio de lista y con descuento) y se cambiaría el equivocado.
+// - clave: se arma con la prenda y el precio, y sirve para decidir si una prenda
+//   nueva se junta con un renglón que ya está (mismo jean, mismo precio) o va
+//   en un renglón aparte (otro precio, un descuento), como se acordó con Ana.
 // - precioLista: el precio de la lista, para mostrar si se cambió (null si se escribió a mano).
 let carrito = [];
+
+// Próximo número de renglón. Solo aumenta: aunque se quite un renglón, su id no se reutiliza.
+let siguienteId = 1;
 
 // Arma la clave de un renglón: "recto-38-azul-claro|180000" o "a-mano:blusa blanca|85000"
 function armarClave(prenda, nombre, precio) {
@@ -200,16 +209,59 @@ function agregarAlCarrito(nuevo) {
   if (existente) {
     existente.cantidad = cantidadFinal;
   } else {
-    carrito.push(nuevo);
+    carrito.push({ ...nuevo, id: siguienteId }); // el renglón nuevo recibe su número único
+    siguienteId = siguienteId + 1;
   }
   return null;
 }
 
-// Saca del carrito el renglón con esa clave (los demás quedan igual)
-function quitarDelCarrito(clave) {
-  carrito = carrito.filter((renglon) => renglon.clave !== clave);
-  ocultarMensaje(); // el aviso de "agregado" ya no corresponde
-  mostrarCarrito();
+// Día 04: cambia la cantidad del renglón con ese id. Los demás renglones no se tocan.
+// "texto" es lo que Ana escribió en el campo de cantidad del renglón.
+// Devuelve { renglon } si se cambió, o { error } con el motivo si no se cambió nada.
+function cambiarCantidad(id, texto) {
+  const renglon = carrito.find((r) => r.id === id);
+  if (!renglon) {
+    return { error: "Esa prenda ya no está en el carrito." };
+  }
+
+  // Cero no es una cantidad válida: para sacar la prenda está el botón Quitar
+  if (/^0+$/.test(texto.trim())) {
+    return { error: "La cantidad debe ser mayor a cero. Para sacar la prenda, usá Quitar." };
+  }
+
+  // Las mismas reglas que al agregar: entero, mayor a cero, sin letras ni decimales
+  const cantidad = leerEnteroPositivo(texto, CAMPO_CANTIDAD);
+  if (cantidad.error) {
+    return { error: cantidad.error };
+  }
+
+  // Probamos cómo quedaría el total antes de cambiar el carrito de verdad
+  const comoQuedaria = carrito.map((r) => (r.id === id ? { ...r, cantidad: cantidad.valor } : r));
+  if (!Number.isSafeInteger(calcularTotal(comoQuedaria))) {
+    return { error: "El total sería demasiado grande para calcularlo con exactitud." };
+  }
+
+  renglon.cantidad = cantidad.valor; // solo cambia este renglón; precio y nombre quedan igual
+  return { renglon };
+}
+
+// Saca del carrito el renglón con ese id (los demás quedan igual).
+// Devuelve el renglón quitado, para poder avisar cuál fue.
+function quitarDelCarrito(id) {
+  const quitado = carrito.find((r) => r.id === id);
+  carrito = carrito.filter((r) => r.id !== id);
+  return quitado;
+}
+
+// Aviso debajo del total con el último cambio del carrito (ej: "Quitado: Jean Mom...")
+function mostrarAvisoCarrito(texto) {
+  avisoCarrito.textContent = texto;
+  avisoCarrito.hidden = false;
+}
+
+function ocultarAvisoCarrito() {
+  avisoCarrito.hidden = true;
+  avisoCarrito.textContent = "";
 }
 
 // Dibuja el carrito en la página: un <li> por renglón y el total abajo.
@@ -238,9 +290,15 @@ function mostrarCarrito() {
     botonQuitar.className = "quitar";
     botonQuitar.textContent = "Quitar";
     botonQuitar.setAttribute("aria-label", `Quitar ${renglon.nombre}`);
-    botonQuitar.addEventListener("click", () => quitarDelCarrito(renglon.clave));
+    // Cada botón recuerda el id de SU renglón: así se quita exactamente ese
+    botonQuitar.addEventListener("click", () => {
+      const quitado = quitarDelCarrito(renglon.id);
+      ocultarMensaje(); // el aviso de "agregado" ya no corresponde
+      mostrarCarrito();
+      if (quitado) mostrarAvisoCarrito(`Quitado: ${quitado.nombre}`);
+    });
 
-    item.append(nombre, detalle, subtotal, botonQuitar);
+    item.append(nombre, detalle, subtotal, botonQuitar, crearEdicionCantidad(renglon));
 
     // Si Ana cambió el precio de una prenda de la lista, lo mostramos para que lo vea
     if (renglon.precioLista !== null && renglon.precioLista !== renglon.precio) {
@@ -257,6 +315,75 @@ function mostrarCarrito() {
   textoCarritoVacio.hidden = !estaVacio;
   botonNuevaCompra.disabled = estaVacio;
   textoTotal.textContent = formatoGuaranies.format(calcularTotal(carrito)); // vacío -> Gs. 0
+}
+
+// Día 04: arma el campo para cambiar la cantidad de un renglón, con su botón "Cambiar"
+// y un lugar para el error de ese renglón. Es un <form> chico, así Enter también cambia.
+function crearEdicionCantidad(renglon) {
+  const idCampo = `cantidad-renglon-${renglon.id}`;
+  const idError = `error-renglon-${renglon.id}`;
+
+  const form = document.createElement("form");
+  form.className = "renglon-edicion";
+  form.noValidate = true;
+
+  const etiqueta = document.createElement("label");
+  etiqueta.htmlFor = idCampo;
+  etiqueta.textContent = "Cantidad";
+
+  const campo = document.createElement("input");
+  campo.id = idCampo;
+  campo.type = "text";
+  campo.inputMode = "numeric";
+  campo.autocomplete = "off";
+  campo.value = renglon.cantidad;
+  campo.setAttribute("aria-describedby", idError);
+
+  const botonCambiar = document.createElement("button");
+  botonCambiar.type = "submit";
+  botonCambiar.className = "cambiar";
+  botonCambiar.textContent = "Cambiar";
+  botonCambiar.setAttribute("aria-label", `Cambiar la cantidad de ${renglon.nombre}`);
+
+  // Error o aviso propio de este renglón (no se mezcla con los de otros renglones)
+  const nota = document.createElement("p");
+  nota.id = idError;
+  nota.className = "renglon-nota";
+  nota.hidden = true;
+
+  // Mientras Ana escribe: se quita el rojo y, si el número es distinto al guardado,
+  // se avisa que falta confirmar (así no cree que ya cambió el subtotal).
+  campo.addEventListener("input", () => {
+    marcarCampo(campo, false);
+    ocultarAvisoCarrito(); // el aviso del cambio anterior ya no corresponde
+    const sinGuardar = campo.value.trim() !== String(renglon.cantidad);
+    nota.className = "renglon-nota pendiente";
+    nota.textContent = "Sin guardar: presioná Cambiar o Enter.";
+    nota.hidden = !sinGuardar;
+  });
+
+  form.addEventListener("submit", (evento) => {
+    evento.preventDefault();
+    const resultado = cambiarCantidad(renglon.id, campo.value);
+
+    if (resultado.error) {
+      // No se cambió nada: el carrito y el total quedan como estaban
+      marcarCampo(campo, true);
+      nota.className = "renglon-nota error";
+      nota.textContent = `${resultado.error} No se cambió: sigue en ${renglon.cantidad}.`;
+      nota.hidden = false;
+      return;
+    }
+
+    ocultarMensaje(); // el aviso de "agregado" ya no corresponde
+    mostrarCarrito(); // vuelve a dibujar: subtotal y total recalculados
+    mostrarAvisoCarrito(`Cantidad cambiada: ${renglon.nombre} → ${renglon.cantidad}`);
+    // El renglón se volvió a dibujar: devolvemos el foco a su campo de cantidad
+    document.getElementById(idCampo).focus();
+  });
+
+  form.append(etiqueta, campo, botonCambiar, nota);
+  return form;
 }
 
 // ===== Avisos y errores =====
@@ -347,6 +474,7 @@ formulario.addEventListener("submit", (evento) => {
 
   mostrarCarrito();
   limpiarFormulario();
+  ocultarAvisoCarrito(); // el aviso de un cambio anterior ya no corresponde
   mostrarAgregado(nuevo);
   contenedorPrendas.querySelector("input").focus(); // listo para elegir la próxima prenda
 });
@@ -372,6 +500,7 @@ botonNuevaCompra.addEventListener("click", () => {
   mostrarCarrito();
   limpiarFormulario();
   ocultarMensaje();
+  ocultarAvisoCarrito();
   contenedorPrendas.querySelector("input").focus();
 });
 

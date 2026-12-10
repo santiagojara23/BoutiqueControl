@@ -434,6 +434,67 @@ button.quitar:hover {
   background: rgba(248, 113, 113, 0.15);
 }
 
+/* ----- Cambiar la cantidad de un renglón (Día 04) ----- */
+.renglon-edicion {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin-top: 6px;
+}
+
+.renglon-edicion label {
+  margin: 0;
+}
+
+/* Campo chico: la cantidad tiene pocos dígitos */
+.renglon-edicion input {
+  width: 90px;
+  padding: 8px 10px;
+  font-size: 1.05rem;
+}
+
+button.cambiar {
+  flex: none;
+  padding: 9px 14px;
+  font-size: 0.75rem;
+  border: 1px solid var(--celeste);
+  color: var(--celeste);
+  background: transparent;
+}
+
+button.cambiar:hover {
+  background: rgba(95, 211, 230, 0.12);
+}
+
+/* Nota del renglón: error (rojo) o cambio sin guardar (amarillo). Ocupa toda la fila. */
+.renglon-nota {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.renglon-nota.error {
+  color: var(--rojo);
+}
+
+.renglon-nota.pendiente {
+  color: #fcd34d;
+}
+
+/* Aviso del último cambio: "Cantidad cambiada…" o "Quitado…" */
+.aviso-carrito {
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  font-weight: 700;
+  color: var(--celeste);
+  background: rgba(95, 211, 230, 0.1);
+  border: 1px solid rgba(95, 211, 230, 0.4);
+}
+
 .carrito-vacio {
   margin: 0;
   padding: 12px 0;
