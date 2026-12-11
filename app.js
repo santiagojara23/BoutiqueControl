@@ -17,6 +17,11 @@ const contenedorPrendas = document.getElementById("prendas");
 const textoPrendaElegida = document.getElementById("prenda-elegida");
 const TEXTO_SIN_PRENDA = textoPrendaElegida.textContent;
 const listaRenglones = document.getElementById("renglones");
+// ════════════════════════════════════════════════════════════
+// PREGUNTA 1 · Acá JavaScript «agarra» el <ul id="renglones"> del HTML y lo guarda
+// en la variable listaRenglones, para poder meterle renglones después.
+// ════════════════════════════════════════════════════════════
+
 const textoCarritoVacio = document.getElementById("carrito-vacio");
 const textoTotal = document.getElementById("total");
 const botonNuevaCompra = document.getElementById("nueva-compra");
@@ -186,6 +191,11 @@ let carrito = [];
 // Próximo número de renglón. Solo aumenta: aunque se quite un renglón, su id no se reutiliza.
 let siguienteId = 1;
 
+// ════════════════════════════════════════════════════════════
+// PREGUNTA 3 · Paso 1: la clave se arma con la prenda + el PRECIO.
+// La misma prenda a dos precios distintos da dos claves distintas:
+// por eso NO se juntan y quedan en dos renglones separados.
+// ════════════════════════════════════════════════════════════
 // Arma la clave de un renglón: "recto-38-azul-claro|180000" o "a-mano:blusa blanca|85000"
 function armarClave(prenda, nombre, precio) {
   const queEs = prenda ? prenda.id : `a-mano:${nombre.toLowerCase()}`;
@@ -218,6 +228,11 @@ function agregarAlCarrito(nuevo) {
     existente.cantidad = cantidadFinal;
   } else {
     carrito.push({ ...nuevo, id: siguienteId }); // el renglón nuevo recibe su número único
+    // ════════════════════════════════════════════════════════════
+    // PREGUNTA 3 · Paso 2: cada renglón nuevo recibe su id (1, 2, 3...).
+    // Ese número es único y nunca cambia: es lo que identifica al renglón.
+    // ════════════════════════════════════════════════════════════
+
     siguienteId = siguienteId + 1;
   }
   return null;
@@ -226,13 +241,27 @@ function agregarAlCarrito(nuevo) {
 // Día 04: cambia la cantidad del renglón con ese id. Los demás renglones no se tocan.
 // "texto" es lo que Ana escribió en el campo de cantidad del renglón.
 // Devuelve { renglon } si se cambió, o { error } con el motivo si no se cambió nada.
+// ════════════════════════════════════════════════════════════
+// PREGUNTA 2 y PREGUNTA 3 · cambiarCantidad(id, texto)
+// Recibe el id del renglón que Ana tocó y el texto que escribió en su campo Cantidad.
+// ════════════════════════════════════════════════════════════
 function cambiarCantidad(id, texto) {
+  // ════════════════════════════════════════════════════════════
+  // PREGUNTA 3 · Paso 3: find recorre el carrito y se queda con el renglón cuyo id
+  // es IGUAL al que llegó. Busca por id, no por nombre: los dos renglones se llaman
+  // igual, así que por nombre encontraría el PRIMERO y cambiaría el equivocado.
+  // ════════════════════════════════════════════════════════════
   const renglon = carrito.find((r) => r.id === id);
   if (!renglon) {
     return { error: "Esa prenda ya no está en el carrito." };
   }
 
   // Cero no es una cantidad válida: para sacar la prenda está el botón Quitar
+  // ════════════════════════════════════════════════════════════
+  // PREGUNTA 2 · JavaScript: ACÁ se rechaza el 0. Si el texto son solo ceros,
+  // devuelve un error y sale de la función sin tocar el carrito.
+  // Esto pasa siempre, se vea el aviso en rojo o no: es lógica, no estilo.
+  // ════════════════════════════════════════════════════════════
   if (/^0+$/.test(texto.trim())) {
     return { error: "La cantidad debe ser mayor a cero. Para sacar la prenda, usá Quitar." };
   }
@@ -249,6 +278,10 @@ function cambiarCantidad(id, texto) {
     return { error: "El total sería demasiado grande para calcularlo con exactitud." };
   }
 
+  // ════════════════════════════════════════════════════════════
+  // PREGUNTA 3 · Paso 4: se cambia la cantidad SOLO de ese renglón (el que encontró find).
+  // Los otros renglones del array no se tocan.
+  // ════════════════════════════════════════════════════════════
   renglon.cantidad = cantidad.valor; // solo cambia este renglón; precio y nombre quedan igual
   return { renglon };
 }
@@ -271,6 +304,10 @@ let descuentoVigente = 0;
 // Convierte el texto del campo Descuento en un porcentaje entero de 0 a 100.
 // Vacío = 0%. Se acepta con o sin "%" al final: "12" o "12%".
 // Devuelve { valor } si es válido, o { error } con el motivo si no lo es.
+// ════════════════════════════════════════════════════════════
+// PREGUNTA 4 y PREGUNTA 6 · leerPorcentaje(texto)
+// Recibe el TEXTO del campo Descuento y devuelve { valor } (un número) o { error }.
+// ════════════════════════════════════════════════════════════
 function leerPorcentaje(texto) {
   const limpio = texto.trim().replace(/%$/, "").trim();
 
@@ -285,11 +322,19 @@ function leerPorcentaje(texto) {
   }
 
   // Solo dígitos: rechaza letras, decimales (7,5) y otros signos
+  // ════════════════════════════════════════════════════════════
+  // PREGUNTA 6 · ACÁ se rechaza «once»: /^\d+$/ solo acepta dígitos (0 a 9).
+  // «once» tiene letras, entonces devuelve un error y el porcentaje no se lee.
+  // ════════════════════════════════════════════════════════════
   if (!/^\d+$/.test(limpio)) {
     return { error: "El descuento debe ser un número entero de 0 a 100, sin letras ni decimales (ej: 10)." };
   }
 
   // Acá el texto "12" se convierte en el número 12, para poder calcular
+  // ════════════════════════════════════════════════════════════
+  // PREGUNTA 4 · ACÁ el texto se convierte en número: Number("6") -> 6.
+  // Antes de esta línea era texto; desde acá se puede comparar y calcular.
+  // ════════════════════════════════════════════════════════════
   const valor = Number(limpio);
 
   // Rango: de 0 a 100, incluidos los dos (0 ya pasó: solo falta el tope)
@@ -303,6 +348,10 @@ function leerPorcentaje(texto) {
 // Importe del descuento en guaraníes, redondeado al guaraní más cercano.
 // Ej: Gs. 99.999 al 5% = 4.999,95 -> Gs. 5.000
 // Primero se redondea el descuento y después se resta, así el total también es entero.
+// ════════════════════════════════════════════════════════════
+// PREGUNTA 5 · La fórmula: total × porcentaje ÷ 100, y Math.round lo redondea
+// al guaraní más cercano (,5 o más sube; menos de ,5 baja). Se redondea ANTES de restar.
+// ════════════════════════════════════════════════════════════
 function calcularDescuento(totalAntes, porcentaje) {
   return Math.round((totalAntes * porcentaje) / 100);
 }
@@ -333,6 +382,13 @@ function ocultarAvisoCarrito() {
 // Dibuja el carrito en la página: un <li> por renglón y el total abajo.
 // Se llama cada vez que el carrito cambia, así la pantalla siempre coincide con los datos.
 function mostrarCarrito() {
+  // ════════════════════════════════════════════════════════════
+  // PREGUNTA 1 · mostrarCarrito() dibuja los renglones en el <ul id="renglones">:
+  // 1) borra lo que había (innerHTML = "")
+  // 2) recorre el carrito con for (una vuelta por prenda)
+  // 3) crea un <li> por prenda (createElement)
+  // 4) lo pega en el <ul> (listaRenglones.append, más abajo)
+  // ════════════════════════════════════════════════════════════
   listaRenglones.innerHTML = "";
 
   for (const renglon of carrito) {
@@ -374,6 +430,10 @@ function mostrarCarrito() {
       item.append(aviso);
     }
 
+    // ════════════════════════════════════════════════════════════
+    // PREGUNTA 1 · ACÁ cada <li> se pega dentro del <ul id="renglones">.
+    // Con dos prendas, el for da dos vueltas y se pegan dos <li>.
+    // ════════════════════════════════════════════════════════════
     listaRenglones.append(item);
   }
 
@@ -384,6 +444,14 @@ function mostrarCarrito() {
 
   // Día 05: se recalcula todo desde el carrito y el porcentaje vigente.
   // Por eso, al cambiar una cantidad o quitar una prenda, el descuento se ajusta solo.
+  // ════════════════════════════════════════════════════════════
+  // PREGUNTA 5 · Los tres importes del desglose, en orden:
+  // 1) totalAntes: la suma de los subtotales del carrito
+  // 2) montoDescuento: calcularDescuento (fórmula + redondeo)
+  // 3) totalAPagar: totalAntes − montoDescuento
+  // Abajo, textContent los escribe en el HTML (total-antes, monto-descuento, total).
+  // PREGUNTA 3 · Paso 6: acá también se recalcula el total después de cambiar una cantidad.
+  // ════════════════════════════════════════════════════════════
   const totalAntes = calcularTotal(carrito); // vacío -> 0
   const montoDescuento = calcularDescuento(totalAntes, descuentoVigente);
   const totalAPagar = totalAntes - montoDescuento;
@@ -443,8 +511,18 @@ function crearEdicionCantidad(renglon) {
 
   form.addEventListener("submit", (evento) => {
     evento.preventDefault();
+    // ════════════════════════════════════════════════════════════
+    // PREGUNTA 3 · Paso 0: cada form de renglón recuerda el id de SU renglón (renglon.id).
+    // Al tocar Cambiar en el segundo renglón, se llama cambiarCantidad con el id del segundo.
+    // ════════════════════════════════════════════════════════════
     const resultado = cambiarCantidad(renglon.id, campo.value);
 
+    // ════════════════════════════════════════════════════════════
+    // PREGUNTA 2 · Si hubo error (por ejemplo el 0): JavaScript marca el campo
+    // (clase «invalido»), pone el texto del aviso con clase «error» y hace return:
+    // NO llama a mostrarCarrito, así que el total no cambia.
+    // CSS después pinta de rojo esas clases; si no hubiera CSS, el rechazo sería igual.
+    // ════════════════════════════════════════════════════════════
     if (resultado.error) {
       // No se cambió nada: el carrito y el total quedan como estaban
       marcarCampo(campo, true);
@@ -574,10 +652,18 @@ botonLimpiar.addEventListener("click", () => {
 });
 
 // Día 05: "Aplicar descuento" (o Enter en el campo)
+// ════════════════════════════════════════════════════════════
+// PREGUNTA 4 y PREGUNTA 6 · Esto corre al tocar «Aplicar descuento» (o Enter).
+// ════════════════════════════════════════════════════════════
 formDescuento.addEventListener("submit", (evento) => {
   evento.preventDefault();
   const porcentaje = leerPorcentaje(campoDescuento.value);
 
+  // ════════════════════════════════════════════════════════════
+  // PREGUNTA 6 · Si hay error (como con «once»): marca el campo, muestra el aviso
+  // «... Sigue aplicado X%» y hace return. El return sale ANTES de la línea que
+  // guarda el porcentaje: por eso el descuento anterior no se reemplaza.
+  // ════════════════════════════════════════════════════════════
   if (porcentaje.error) {
     // No se cambia nada: descuentoVigente y el total quedan como estaban
     marcarCampo(campoDescuento, true);
@@ -585,6 +671,11 @@ formDescuento.addEventListener("submit", (evento) => {
     return;
   }
 
+  // ════════════════════════════════════════════════════════════
+  // PREGUNTA 4 · ESTE es el momento en que el descuento queda aplicado:
+  // se guarda en descuentoVigente y después mostrarCarrito() recalcula todo.
+  // PREGUNTA 6 · con un error, esta línea nunca se ejecuta.
+  // ════════════════════════════════════════════════════════════
   descuentoVigente = porcentaje.valor;
   campoDescuento.value = String(descuentoVigente); // "12%" -> "12"; vacío -> "0"
   marcarCampo(campoDescuento, false);
@@ -598,6 +689,10 @@ formDescuento.addEventListener("submit", (evento) => {
 
 // Mientras Ana escribe el descuento: se quita el rojo y, si el valor es distinto
 // al aplicado, se avisa que falta confirmar (así no cree que el total ya cambió).
+// ════════════════════════════════════════════════════════════
+// PREGUNTA 4 · Mientras Ana ESCRIBE (sin aplicar) solo aparece el aviso «Sin aplicar».
+// No cambia descuentoVigente ni el total.
+// ════════════════════════════════════════════════════════════
 campoDescuento.addEventListener("input", () => {
   marcarCampo(campoDescuento, false);
   ocultarAvisoCarrito();

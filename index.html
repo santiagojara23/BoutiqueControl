@@ -64,11 +64,13 @@
     <!-- Carrito (Día 03): la lista de renglones la arma app.js desde el array "carrito" -->
     <section class="tarjeta carrito" aria-labelledby="titulo-carrito">
       <h2 id="titulo-carrito">Carrito</h2>
+      <!-- ★★★ PREGUNTA 1 · HTML: este <ul> vacío es el espacio RESERVADO para los renglones del carrito. El HTML solo prepara el lugar: no tiene ningún renglón adentro. Los renglones los crea mostrarCarrito() en app.js (buscá «PREGUNTA 1» en app.js). ★★★ -->
       <ul id="renglones" class="renglones"></ul>
       <p id="carrito-vacio" class="carrito-vacio">El carrito está vacío.</p>
 
       <!-- Descuento en caja (Día 05): un porcentaje para toda la compra.
            Es un <form> chico, así Enter también aplica. La validación la hace app.js. -->
+      <!-- ★★★ PREGUNTA 4 · HTML: el campo del descuento (input id="descuento") y el botón «Aplicar descuento» están dentro de este <form>. Lo que Ana escribe acá es TEXTO. Es un form para que Enter también aplique. ★★★ -->
       <form id="form-descuento" class="descuento" novalidate>
         <label for="descuento">Descuento (%)</label>
         <div class="descuento-fila">
@@ -80,6 +82,7 @@
       </form>
 
       <!-- Día 05: tres importes por separado. Los llena mostrarCarrito() en app.js. -->
+      <!-- ★★★ PREGUNTA 5 · HTML: acá está el desglose. Los tres importes se escriben en los id total-antes, monto-descuento y total (más abajo). Los llena mostrarCarrito() en app.js. ★★★ -->
       <dl class="desglose">
         <div class="desglose-fila">
           <dt>Total antes del descuento</dt>

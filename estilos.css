@@ -161,6 +161,8 @@ input:focus {
 }
 
 /* Campo marcado como inválido */
+/* ★★★ PREGUNTA 2 · CSS: esta regla pinta de ROJO el campo cuando JavaScript le pone la clase
+   «invalido» (con marcarCampo). CSS solo cambia CÓMO SE VE: no decide si el dato es válido. */
 input.invalido {
   border-color: #ef4444;
   background: #fff1f1;
@@ -479,6 +481,9 @@ button.aplicar:hover {
   font-weight: 700;
 }
 
+/* ★★★ PREGUNTA 2 · CSS: esta regla pone en ROJO el texto del aviso de error del renglón.
+   Si la borrás, el aviso se ve con el color normal, pero el 0 IGUAL se rechaza:
+   eso lo decide JavaScript en cambiarCantidad() (buscá «PREGUNTA 2» en app.js). */
 .renglon-nota.error {
   color: var(--rojo);
 }
