@@ -7,6 +7,7 @@ Clienta: Ana Lucía (boutique). Datos ficticios.
 - **Desafío 02:** lista de prendas. Al elegir una, su precio se carga solo en la caja.
 - **Desafío 03:** carrito de compras con varias prendas, subtotal por renglón y total de la compra.
 - **Desafío 04:** corregir la compra sin empezar de nuevo: cambiar la cantidad de un renglón o quitarlo, sin tocar los demás.
+- **Desafío 05:** descuento en caja: un porcentaje para toda la compra, con el total antes del descuento, el descuento en guaraníes y el total a pagar.
 
 ## Cómo abrirla
 Abrí `index.html` con doble clic (Chrome, Edge o Firefox). No necesita instalar nada.
@@ -15,8 +16,8 @@ Abrí `index.html` con doble clic (Chrome, Edge o Firefox). No necesita instalar
 - `index.html`: estructura de la página (campos, botones, zona de resultado).
 - `estilos.css`: diseño visual.
 - `prendas.js`: lista de prendas ficticias (nombre, talle, color y precio). Para agregar una prenda, se suma una línea acá.
-- `app.js`: arma las tarjetas de prendas, carga el precio, valida, maneja el carrito (agregar, juntar, cambiar cantidad, quitar, total), lo muestra en pantalla y maneja los botones.
-- `evidencias/`: capturas de las pruebas del día 01. Las de cada día siguiente están en `evidencias/dia-02/`, `evidencias/dia-03/` y `evidencias/dia-04/`.
+- `app.js`: arma las tarjetas de prendas, carga el precio, valida, maneja el carrito (agregar, juntar, cambiar cantidad, quitar, total, descuento), lo muestra en pantalla y maneja los botones.
+- `evidencias/`: capturas de las pruebas del día 01. Las de cada día siguiente están en `evidencias/dia-02/`, `evidencias/dia-03/`, `evidencias/dia-04/` y `evidencias/dia-05/`.
 - `estudio/`: registro de estudio de cada desafío.
 
 ## Reglas
@@ -166,6 +167,64 @@ Comprobadas en el navegador (Chromium) con un script de Playwright: 53 comprobac
 | Total demasiado grande | Precio 9.000.000.000, cambiar cantidad a 9.000.000 | Error; no se cambia | ✅ | — |
 | Quitar todo | Quitar todos los renglones | "El carrito está vacío", Gs. 0, Nueva compra desactivado | ✅ | — |
 | Nueva compra | Después de editar | Carrito vacío y aviso oculto | ✅ | — |
+| Celular | Pantalla de 375 px | Todo se lee sin desplazar de costado | ✅ | `celular.png` |
+| Consola | Todas las pruebas | Sin errores de JavaScript | ✅ | — |
+
+## Desafío 05: descuento en caja
+
+### El pedido de Ana
+Ana quiere aplicar un descuento a **toda la compra** y ver cuánto se ahorra la clienta antes de cobrar.
+
+### Cómo se usa
+- Debajo de los renglones del carrito está el campo **Descuento (%)** con el botón **Aplicar descuento** (también funciona con Enter).
+- Abajo se ven tres importes por separado: **Total antes del descuento**, **Descuento (X%)** en guaraníes y **Total a pagar**.
+- Si Ana escribe otro número y no lo aplica, aparece "Sin aplicar" y el total no cambia.
+
+### Reglas
+- Se acepta un número **entero de 0 a 100**, incluidos los dos. También con `%` al final (`12%`).
+- **Campo vacío al aplicar = 0%** (sin descuento). El campo muestra `0` para que se vea qué quedó aplicado.
+- Si el dato no es un número entero (`abc`, `7,5`), es negativo (`-5`) o pasa de 100 (`101`), aparece un aviso en rojo y **sigue aplicado el último descuento válido**; el total no cambia.
+- El descuento se **redondea al guaraní más cercano** antes de restarlo (Gs. 99.999 al 5% = 4.999,95 → Gs. 5.000).
+- El **precio unitario de las prendas no cambia**: el descuento se calcula sobre el total.
+- Si Ana cambia una cantidad o quita una prenda, todo se recalcula con el porcentaje vigente.
+- **Nueva compra** borra el carrito y el descuento. Si el carrito quedó vacío pero hay un descuento, el botón sigue activo para poder borrarlo.
+
+### Decisión para confirmar con Ana en la demostración
+- **Solo porcentajes enteros** (sin `7,5%`). Así es más difícil equivocarse al escribir y la cuenta es fácil de verificar a mano.
+
+### Cómo funciona por dentro
+- `descuentoVigente` guarda el porcentaje aplicado (empieza en 0). Vive aparte del carrito, así los renglones no se tocan.
+- `leerPorcentaje(texto)` revisa lo que escribió Ana y lo convierte en número con `Number(limpio)`. Devuelve `{ valor }` o `{ error }`, igual que `leerEnteroPositivo`.
+- Al aplicar: si hay error, se marca el campo y se avisa, **sin cambiar** `descuentoVigente`. Si es válido, se guarda y se llama a `mostrarCarrito()`.
+- `calcularDescuento(totalAntes, porcentaje)` hace `Math.round(totalAntes * porcentaje / 100)`.
+- `mostrarCarrito()` calcula el total antes, el descuento y el total a pagar cada vez que se dibuja el carrito. Por eso cambiar o quitar una prenda recalcula solo.
+
+### Pruebas del día 05
+| Caso | Acción | Resultado esperado | Resultado obtenido | Captura |
+|---|---|---|---|---|
+| Inicio | Abrir la página | Total antes Gs. 0, Descuento (0%) Gs. 0, Total a pagar Gs. 0 | ✅ | `inicio.png` |
+| Compra al 10% | Remera básica 50.000 × 5 = 250.000, aplicar 10 | Descuento − Gs. 25.000; total Gs. 225.000 | ✅ | `compra-250000-al-10.png` |
+| Cambiar la compra | Cantidad 5 → 6 (Gs. 300.000) | Sigue 10%: − Gs. 30.000; total Gs. 270.000 | ✅ | `cambiar-a-300000.png` |
+| 0% | Aplicar 0 | Descuento Gs. 0; total Gs. 300.000 | ✅ | `descuento-0.png` |
+| 100% | Aplicar 100 | − Gs. 300.000; total Gs. 0 | ✅ | `descuento-100.png` |
+| 101% | Aplicar 101 (con 100% aplicado) | Aviso "no puede ser mayor a 100%… Sigue aplicado 100%"; sin cambios | ✅ | `descuento-101.png` |
+| Vacío | Aplicar con el campo vacío | Igual que 0%; el campo muestra 0 | ✅ | `descuento-vacio.png` |
+| 105% (ejemplo del correo) | Con 10% aplicado, aplicar 105 | Aviso; sigue 10%; total Gs. 270.000 | ✅ | `descuento-105.png` |
+| Letras | abc | Aviso de número entero; sigue el anterior | ✅ | `descuento-letras.png` |
+| Decimal | 7,5 y 7.5 | Aviso de número entero; sigue el anterior | ✅ | — |
+| Negativo | -5 | "No puede ser negativo"; sigue el anterior | ✅ | — |
+| Otros | 1e2, -- | Aviso de número entero; sigue el anterior | ✅ | — |
+| Sin aplicar | Escribir 20 sin confirmar | Aviso "Sin aplicar"; el total no cambia | ✅ | `sin-aplicar.png` |
+| Enter | Enter en el campo | Se aplica 20%: total Gs. 240.000 | ✅ | — |
+| Con % | 12% | Se aplica 12%; el campo queda en 12 | ✅ | — |
+| Precio unitario | Con descuento aplicado | El renglón sigue diciendo Gs. 50.000 | ✅ | — |
+| Redondeo | Pañuelo 99.999 × 1 al 5% | − Gs. 5.000; total Gs. 94.999 | ✅ | `redondeo-99999-al-5.png` |
+| Redondeo (ejemplo del correo) | Cartera 123.456 × 1 al 7% | 8.641,92 → − Gs. 8.642; total Gs. 114.814 | ✅ | `redondeo-123456-al-7.png` |
+| Quitar | Jean Recto 38 + Jean Mom Negro al 10%, quitar el Mom | 400.000 → 180.000; − Gs. 18.000; total Gs. 162.000 | ✅ | `quitar-prenda.png` |
+| Quitar todo | Quitar el último renglón | Gs. 0 con 10% vigente; Nueva compra activo | ✅ | — |
+| Nueva compra | Presionar Nueva compra | Carrito vacío, Descuento (0%), campo vacío, todo Gs. 0 | ✅ | `nueva-compra.png` |
+| Regresión: juntar | Jean Recto 38 × 2 al 10%, agregar × 1 | Un renglón de 3: 540.000; total Gs. 486.000 | ✅ | — |
+| Regresión: validaciones | Cantidad 0 en un renglón y en el formulario | No se cambia ni se agrega nada | ✅ | — |
 | Celular | Pantalla de 375 px | Todo se lee sin desplazar de costado | ✅ | `celular.png` |
 | Consola | Todas las pruebas | Sin errores de JavaScript | ✅ | — |
 

@@ -18,7 +18,7 @@
     <header class="encabezado">
       <p class="etiqueta"><span class="barra"></span>BoutiqueControl / Ana Lucía</p>
       <h1>Caja <span>rápida</span></h1>
-      <p class="subtitulo">Agregá las prendas que lleva la clienta y mirá el total de la compra. Si cambia de idea, corregí la cantidad o quitá la prenda.</p>
+      <p class="subtitulo">Agregá las prendas que lleva la clienta y mirá el total de la compra. Si cambia de idea, corregí la cantidad o quitá la prenda. Antes de cobrar, podés aplicar un descuento a toda la compra.</p>
     </header>
 
     <main class="tarjeta">
@@ -67,12 +67,36 @@
       <ul id="renglones" class="renglones"></ul>
       <p id="carrito-vacio" class="carrito-vacio">El carrito está vacío.</p>
 
+      <!-- Descuento en caja (Día 05): un porcentaje para toda la compra.
+           Es un <form> chico, así Enter también aplica. La validación la hace app.js. -->
+      <form id="form-descuento" class="descuento" novalidate>
+        <label for="descuento">Descuento (%)</label>
+        <div class="descuento-fila">
+          <input id="descuento" type="text" inputmode="numeric" autocomplete="off" placeholder="Ej: 10" aria-describedby="nota-descuento">
+          <button type="submit" class="aplicar">Aplicar descuento</button>
+        </div>
+        <!-- Error o aviso propio del descuento ("Sin aplicar…" o "Sigue aplicado…") -->
+        <p id="nota-descuento" class="renglon-nota" aria-live="polite" hidden></p>
+      </form>
+
+      <!-- Día 05: tres importes por separado. Los llena mostrarCarrito() en app.js. -->
+      <dl class="desglose">
+        <div class="desglose-fila">
+          <dt>Total antes del descuento</dt>
+          <dd id="total-antes">Gs. 0</dd>
+        </div>
+        <div class="desglose-fila">
+          <dt id="etiqueta-descuento">Descuento (0%)</dt>
+          <dd id="monto-descuento">Gs. 0</dd>
+        </div>
+      </dl>
+
       <div class="total">
-        <span>Total de la compra</span>
+        <span>Total a pagar</span>
         <strong id="total" aria-live="polite">Gs. 0</strong>
       </div>
 
-      <!-- Aviso del último cambio en el carrito (Día 04): "Cantidad cambiada…" o "Quitado…" -->
+      <!-- Aviso del último cambio en el carrito (Día 04): "Cantidad cambiada…", "Quitado…" o "Descuento aplicado…" (Día 05) -->
       <p id="aviso-carrito" class="aviso-carrito" aria-live="polite" hidden></p>
 
       <button type="button" id="nueva-compra" class="secundario">Nueva compra</button>

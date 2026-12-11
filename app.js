@@ -3,6 +3,7 @@
 // Día 02: Ana elige una prenda de la lista (prendas.js) y su precio se carga solo.
 // Día 03: las prendas se agregan a un carrito, con subtotal por renglón y total de la compra.
 // Día 04: Ana puede cambiar la cantidad de un renglón o quitarlo sin tocar los demás.
+// Día 05: descuento en caja: un porcentaje para toda la compra, con el total antes y después.
 
 // Referencias a los elementos de la página
 const formulario = document.getElementById("formulario");
@@ -20,6 +21,13 @@ const textoCarritoVacio = document.getElementById("carrito-vacio");
 const textoTotal = document.getElementById("total");
 const botonNuevaCompra = document.getElementById("nueva-compra");
 const avisoCarrito = document.getElementById("aviso-carrito");
+// Día 05: descuento
+const formDescuento = document.getElementById("form-descuento");
+const campoDescuento = document.getElementById("descuento");
+const notaDescuento = document.getElementById("nota-descuento");
+const textoTotalAntes = document.getElementById("total-antes");
+const etiquetaDescuento = document.getElementById("etiqueta-descuento");
+const textoMontoDescuento = document.getElementById("monto-descuento");
 
 // Formateador de moneda paraguaya: 450000 -> "Gs. 450.000"
 const formatoGuaranies = new Intl.NumberFormat("es-PY", {
@@ -253,6 +261,64 @@ function quitarDelCarrito(id) {
   return quitado;
 }
 
+// ===== Descuento (Día 05) =====
+
+// Porcentaje de descuento que está aplicado ahora (0 = sin descuento).
+// Solo cambia cuando Ana aplica un valor válido: si escribe algo inválido, queda el anterior.
+// Vive aparte del carrito: los precios unitarios de los renglones nunca se tocan.
+let descuentoVigente = 0;
+
+// Convierte el texto del campo Descuento en un porcentaje entero de 0 a 100.
+// Vacío = 0%. Se acepta con o sin "%" al final: "12" o "12%".
+// Devuelve { valor } si es válido, o { error } con el motivo si no lo es.
+function leerPorcentaje(texto) {
+  const limpio = texto.trim().replace(/%$/, "").trim();
+
+  // Campo vacío al aplicar: equivale a 0% (sin descuento)
+  if (limpio === "") {
+    return { valor: 0 };
+  }
+
+  // Negativo: un "-" seguido de un número (ej: -5). "-abc" cae en el error de formato.
+  if (/^-[\d.,]+$/.test(limpio)) {
+    return { error: "El descuento no puede ser negativo (de 0 a 100, ej: 10)." };
+  }
+
+  // Solo dígitos: rechaza letras, decimales (7,5) y otros signos
+  if (!/^\d+$/.test(limpio)) {
+    return { error: "El descuento debe ser un número entero de 0 a 100, sin letras ni decimales (ej: 10)." };
+  }
+
+  // Acá el texto "12" se convierte en el número 12, para poder calcular
+  const valor = Number(limpio);
+
+  // Rango: de 0 a 100, incluidos los dos (0 ya pasó: solo falta el tope)
+  if (valor > 100) {
+    return { error: "El descuento no puede ser mayor a 100% (de 0 a 100, ej: 10)." };
+  }
+
+  return { valor };
+}
+
+// Importe del descuento en guaraníes, redondeado al guaraní más cercano.
+// Ej: Gs. 99.999 al 5% = 4.999,95 -> Gs. 5.000
+// Primero se redondea el descuento y después se resta, así el total también es entero.
+function calcularDescuento(totalAntes, porcentaje) {
+  return Math.round((totalAntes * porcentaje) / 100);
+}
+
+// Nota debajo del campo Descuento: "error" (rojo) o "pendiente" (amarillo)
+function mostrarNotaDescuento(tipo, texto) {
+  notaDescuento.className = `renglon-nota ${tipo}`;
+  notaDescuento.textContent = texto;
+  notaDescuento.hidden = false;
+}
+
+function ocultarNotaDescuento() {
+  notaDescuento.hidden = true;
+  notaDescuento.textContent = "";
+}
+
 // Aviso debajo del total con el último cambio del carrito (ej: "Quitado: Jean Mom...")
 function mostrarAvisoCarrito(texto) {
   avisoCarrito.textContent = texto;
@@ -313,8 +379,21 @@ function mostrarCarrito() {
 
   const estaVacio = carrito.length === 0;
   textoCarritoVacio.hidden = !estaVacio;
-  botonNuevaCompra.disabled = estaVacio;
-  textoTotal.textContent = formatoGuaranies.format(calcularTotal(carrito)); // vacío -> Gs. 0
+  // Nueva compra también sirve para borrar un descuento aunque el carrito ya esté vacío
+  botonNuevaCompra.disabled = estaVacio && descuentoVigente === 0;
+
+  // Día 05: se recalcula todo desde el carrito y el porcentaje vigente.
+  // Por eso, al cambiar una cantidad o quitar una prenda, el descuento se ajusta solo.
+  const totalAntes = calcularTotal(carrito); // vacío -> 0
+  const montoDescuento = calcularDescuento(totalAntes, descuentoVigente);
+  const totalAPagar = totalAntes - montoDescuento;
+
+  textoTotalAntes.textContent = formatoGuaranies.format(totalAntes);
+  etiquetaDescuento.textContent = `Descuento (${descuentoVigente}%)`;
+  // El descuento se resta: lo mostramos con un signo menos (si hay algo que restar)
+  textoMontoDescuento.textContent =
+    montoDescuento > 0 ? `− ${formatoGuaranies.format(montoDescuento)}` : formatoGuaranies.format(0);
+  textoTotal.textContent = formatoGuaranies.format(totalAPagar);
 }
 
 // Día 04: arma el campo para cambiar la cantidad de un renglón, con su botón "Cambiar"
@@ -494,9 +573,50 @@ botonLimpiar.addEventListener("click", () => {
   contenedorPrendas.querySelector("input").focus(); // vuelve a la primera prenda
 });
 
-// "Nueva compra": vacía el carrito y el formulario para la siguiente clienta
+// Día 05: "Aplicar descuento" (o Enter en el campo)
+formDescuento.addEventListener("submit", (evento) => {
+  evento.preventDefault();
+  const porcentaje = leerPorcentaje(campoDescuento.value);
+
+  if (porcentaje.error) {
+    // No se cambia nada: descuentoVigente y el total quedan como estaban
+    marcarCampo(campoDescuento, true);
+    mostrarNotaDescuento("error", `${porcentaje.error} Sigue aplicado ${descuentoVigente}%.`);
+    return;
+  }
+
+  descuentoVigente = porcentaje.valor;
+  campoDescuento.value = String(descuentoVigente); // "12%" -> "12"; vacío -> "0"
+  marcarCampo(campoDescuento, false);
+  ocultarNotaDescuento();
+  ocultarMensaje(); // el aviso de "agregado" ya no corresponde
+  mostrarCarrito(); // recalcula el total antes, el descuento y el total a pagar
+  mostrarAvisoCarrito(
+    descuentoVigente === 0 ? "Sin descuento (0%)." : `Descuento aplicado: ${descuentoVigente}%`
+  );
+});
+
+// Mientras Ana escribe el descuento: se quita el rojo y, si el valor es distinto
+// al aplicado, se avisa que falta confirmar (así no cree que el total ya cambió).
+campoDescuento.addEventListener("input", () => {
+  marcarCampo(campoDescuento, false);
+  ocultarAvisoCarrito();
+  const escrito = campoDescuento.value.trim();
+  const esIgual = escrito === String(descuentoVigente) || (escrito === "" && descuentoVigente === 0);
+  if (esIgual) {
+    ocultarNotaDescuento();
+  } else {
+    mostrarNotaDescuento("pendiente", "Sin aplicar: presioná Aplicar descuento o Enter.");
+  }
+});
+
+// "Nueva compra": vacía el carrito, el descuento y el formulario para la siguiente clienta
 botonNuevaCompra.addEventListener("click", () => {
   carrito = [];
+  descuentoVigente = 0; // Día 05: la próxima clienta empieza sin descuento
+  campoDescuento.value = "";
+  marcarCampo(campoDescuento, false);
+  ocultarNotaDescuento();
   mostrarCarrito();
   limpiarFormulario();
   ocultarMensaje();
