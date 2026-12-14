@@ -4,6 +4,7 @@
 // Día 03: las prendas se agregan a un carrito, con subtotal por renglón y total de la compra.
 // Día 04: Ana puede cambiar la cantidad de un renglón o quitarlo sin tocar los demás.
 // Día 05: descuento en caja: un porcentaje para toda la compra, con el total antes y después.
+// Día 06: comprobante interno (no fiscal) para ver en el celular o imprimir.
 
 // Referencias a los elementos de la página
 const formulario = document.getElementById("formulario");
@@ -28,6 +29,14 @@ const notaDescuento = document.getElementById("nota-descuento");
 const textoTotalAntes = document.getElementById("total-antes");
 const etiquetaDescuento = document.getElementById("etiqueta-descuento");
 const textoMontoDescuento = document.getElementById("monto-descuento");
+// Día 06: comprobante
+const filasComprobante = document.getElementById("comprobante-renglones");
+const textoFechaComprobante = document.getElementById("comprobante-fecha");
+const textoSubtotalComprobante = document.getElementById("comprobante-subtotal");
+const etiquetaDescuentoComprobante = document.getElementById("comprobante-etiqueta-descuento");
+const textoDescuentoComprobante = document.getElementById("comprobante-descuento");
+const textoTotalComprobante = document.getElementById("comprobante-total");
+const botonImprimir = document.getElementById("imprimir");
 
 // Formateador de moneda paraguaya: 450000 -> "Gs. 450.000"
 const formatoGuaranies = new Intl.NumberFormat("es-PY", {
@@ -37,6 +46,15 @@ const formatoGuaranies = new Intl.NumberFormat("es-PY", {
 
 // Formato con punto de miles, sin "Gs." (el campo ya lo muestra): 180000 -> "180.000"
 const formatoMiles = new Intl.NumberFormat("es-PY", { maximumFractionDigits: 0 });
+
+// Día 06: fecha y hora del comprobante, con el reloj del dispositivo: "14/12/2026, 09:30 a. m."
+const formatoFecha = new Intl.DateTimeFormat("es-PY", {
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+});
 
 // Acepta solo enteros escritos así: "150000" o "150.000" (punto como separador de miles).
 // - ^\d+$                 -> solo dígitos, ej: 150000
@@ -391,9 +409,68 @@ function mostrarCarrito() {
   textoTotalAntes.textContent = formatoGuaranies.format(totalAntes);
   etiquetaDescuento.textContent = `Descuento (${descuentoVigente}%)`;
   // El descuento se resta: lo mostramos con un signo menos (si hay algo que restar)
-  textoMontoDescuento.textContent =
-    montoDescuento > 0 ? `− ${formatoGuaranies.format(montoDescuento)}` : formatoGuaranies.format(0);
+  textoMontoDescuento.textContent = textoDescuento(montoDescuento);
   textoTotal.textContent = formatoGuaranies.format(totalAPagar);
+
+  // Día 06: el comprobante recibe los MISMOS importes que se acaban de calcular,
+  // así la pantalla de caja y el comprobante nunca pueden dar distinto.
+  mostrarComprobante(totalAntes, montoDescuento, totalAPagar);
+}
+
+// El descuento se resta: lo mostramos con un signo menos (si hay algo que restar)
+function textoDescuento(monto) {
+  return monto > 0 ? `− ${formatoGuaranies.format(monto)}` : formatoGuaranies.format(0);
+}
+
+// ===== Comprobante (Día 06) =====
+
+// Dibuja el comprobante desde el carrito: una fila <tr> por prenda y los totales abajo.
+// No cambia nada del carrito: solo lee los datos y los muestra.
+function mostrarComprobante(totalAntes, montoDescuento, totalAPagar) {
+  filasComprobante.innerHTML = "";
+
+  for (const renglon of carrito) {
+    const fila = document.createElement("tr");
+    // Una celda por columna: prenda, cantidad, precio unitario e importe
+    const celdas = [
+      renglon.nombre,
+      String(renglon.cantidad),
+      formatoGuaranies.format(renglon.precio),
+      formatoGuaranies.format(renglon.precio * renglon.cantidad),
+    ];
+    celdas.forEach((texto, posicion) => {
+      const celda = document.createElement("td");
+      celda.textContent = texto; // textContent: el nombre escrito a mano no se interpreta como HTML
+      if (posicion > 0) celda.className = "numero"; // los números van alineados a la derecha
+      fila.append(celda);
+    });
+    filasComprobante.append(fila);
+  }
+
+  // Carrito vacío: una sola fila que lo avisa, y no hay nada para imprimir
+  if (carrito.length === 0) {
+    const fila = document.createElement("tr");
+    const celda = document.createElement("td");
+    celda.colSpan = 4;
+    celda.className = "comprobante-vacio";
+    celda.textContent = "Todavía no hay prendas en la compra.";
+    fila.append(celda);
+    filasComprobante.append(fila);
+  }
+  botonImprimir.disabled = carrito.length === 0;
+
+  textoSubtotalComprobante.textContent = formatoGuaranies.format(totalAntes);
+  etiquetaDescuentoComprobante.textContent = `Descuento (${descuentoVigente}%)`;
+  textoDescuentoComprobante.textContent = textoDescuento(montoDescuento);
+  textoTotalComprobante.textContent = formatoGuaranies.format(totalAPagar);
+  actualizarFechaComprobante();
+}
+
+// Pone la fecha y hora de ahora en el comprobante
+function actualizarFechaComprobante() {
+  const ahora = new Date();
+  textoFechaComprobante.textContent = formatoFecha.format(ahora);
+  textoFechaComprobante.dateTime = ahora.toISOString(); // la fecha en formato de máquina, para <time>
 }
 
 // Día 04: arma el campo para cambiar la cantidad de un renglón, con su botón "Cambiar"
@@ -623,5 +700,15 @@ botonNuevaCompra.addEventListener("click", () => {
   ocultarAvisoCarrito();
   contenedorPrendas.querySelector("input").focus();
 });
+
+// Día 06: "Imprimir comprobante" abre la ventana de impresión del navegador
+// (ahí se puede elegir la impresora o "Guardar como PDF").
+// Solo muestra lo que ya está en pantalla: no toca el carrito ni el descuento.
+botonImprimir.addEventListener("click", () => {
+  window.print();
+});
+
+// Justo antes de imprimir (con el botón o con Ctrl+P), la fecha se pone al momento actual
+window.addEventListener("beforeprint", actualizarFechaComprobante);
 
 mostrarCarrito(); // al abrir la página: carrito vacío y total Gs. 0

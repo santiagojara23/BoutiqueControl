@@ -18,7 +18,7 @@
     <header class="encabezado">
       <p class="etiqueta"><span class="barra"></span>BoutiqueControl / Ana Lucía</p>
       <h1>Caja <span>rápida</span></h1>
-      <p class="subtitulo">Agregá las prendas que lleva la clienta y mirá el total de la compra. Si cambia de idea, corregí la cantidad o quitá la prenda. Antes de cobrar, podés aplicar un descuento a toda la compra.</p>
+      <p class="subtitulo">Agregá las prendas que lleva la clienta y mirá el total de la compra. Si cambia de idea, corregí la cantidad o quitá la prenda. Antes de cobrar, podés aplicar un descuento a toda la compra y mostrarle a la clienta el comprobante.</p>
     </header>
 
     <main class="tarjeta">
@@ -100,6 +100,49 @@
       <p id="aviso-carrito" class="aviso-carrito" aria-live="polite" hidden></p>
 
       <button type="button" id="nueva-compra" class="secundario">Nueva compra</button>
+    </section>
+
+    <!-- Comprobante (Día 06): resumen de la compra para mostrar en el celular o imprimir.
+         No es una factura: no se guarda ni cambia nada, solo muestra el carrito actual.
+         Las filas de la tabla y los importes los llena mostrarComprobante() en app.js. -->
+    <section id="comprobante" class="tarjeta comprobante" aria-labelledby="titulo-comprobante">
+      <header class="comprobante-encabezado">
+        <p class="comprobante-rotulo">Comprobante interno de prueba - no fiscal</p>
+        <h2 id="titulo-comprobante">Resumen de la compra</h2>
+        <p class="comprobante-datos">BoutiqueControl · Fecha: <time id="comprobante-fecha"></time></p>
+      </header>
+
+      <!-- Tabla: encabezados en <thead>, una fila por prenda en <tbody> y los totales en <tfoot> -->
+      <table class="comprobante-tabla">
+        <thead>
+          <tr>
+            <th scope="col">Prenda</th>
+            <th scope="col" class="numero">Cant.</th>
+            <th scope="col" class="numero">Precio unit.</th>
+            <th scope="col" class="numero">Importe</th>
+          </tr>
+        </thead>
+        <tbody id="comprobante-renglones"></tbody>
+        <tfoot>
+          <tr>
+            <th scope="row" colspan="3">Subtotal</th>
+            <td id="comprobante-subtotal" class="numero">Gs. 0</td>
+          </tr>
+          <tr>
+            <th scope="row" colspan="3" id="comprobante-etiqueta-descuento">Descuento (0%)</th>
+            <td id="comprobante-descuento" class="numero">Gs. 0</td>
+          </tr>
+          <tr class="comprobante-total">
+            <th scope="row" colspan="3">Total a pagar</th>
+            <td id="comprobante-total" class="numero">Gs. 0</td>
+          </tr>
+        </tfoot>
+      </table>
+
+      <p class="comprobante-aviso">Documento interno sin validez fiscal. No reemplaza a la factura.</p>
+
+      <!-- Este botón no sale en el papel: lo oculta la regla @media print de estilos.css -->
+      <button type="button" id="imprimir" class="principal">Imprimir comprobante</button>
     </section>
 
     <footer class="pie">

@@ -8,6 +8,7 @@ Clienta: Ana Lucía (boutique). Datos ficticios.
 - **Desafío 03:** carrito de compras con varias prendas, subtotal por renglón y total de la compra.
 - **Desafío 04:** corregir la compra sin empezar de nuevo: cambiar la cantidad de un renglón o quitarlo, sin tocar los demás.
 - **Desafío 05:** descuento en caja: un porcentaje para toda la compra, con el total antes del descuento, el descuento en guaraníes y el total a pagar.
+- **Desafío 06:** comprobante interno de prueba (no fiscal) con la compra, para mostrar en el celular o imprimir.
 
 ## Cómo abrirla
 Abrí `index.html` con doble clic (Chrome, Edge o Firefox). No necesita instalar nada.
@@ -16,8 +17,8 @@ Abrí `index.html` con doble clic (Chrome, Edge o Firefox). No necesita instalar
 - `index.html`: estructura de la página (campos, botones, zona de resultado).
 - `estilos.css`: diseño visual.
 - `prendas.js`: lista de prendas ficticias (nombre, talle, color y precio). Para agregar una prenda, se suma una línea acá.
-- `app.js`: arma las tarjetas de prendas, carga el precio, valida, maneja el carrito (agregar, juntar, cambiar cantidad, quitar, total, descuento), lo muestra en pantalla y maneja los botones.
-- `evidencias/`: capturas de las pruebas del día 01. Las de cada día siguiente están en `evidencias/dia-02/`, `evidencias/dia-03/`, `evidencias/dia-04/` y `evidencias/dia-05/`.
+- `app.js`: arma las tarjetas de prendas, carga el precio, valida, maneja el carrito (agregar, juntar, cambiar cantidad, quitar, total, descuento), lo muestra en pantalla, arma el comprobante y maneja los botones.
+- `evidencias/`: capturas de las pruebas del día 01. Las de cada día siguiente están en `evidencias/dia-02/`, `evidencias/dia-03/`, `evidencias/dia-04/`, `evidencias/dia-05/` y `evidencias/dia-06/`.
 - `estudio/`: registro de estudio de cada desafío.
 
 ## Reglas
@@ -226,6 +227,54 @@ Ana quiere aplicar un descuento a **toda la compra** y ver cuánto se ahorra la 
 | Regresión: juntar | Jean Recto 38 × 2 al 10%, agregar × 1 | Un renglón de 3: 540.000; total Gs. 486.000 | ✅ | — |
 | Regresión: validaciones | Cantidad 0 en un renglón y en el formulario | No se cambia ni se agrega nada | ✅ | — |
 | Celular | Pantalla de 375 px | Todo se lee sin desplazar de costado | ✅ | `celular.png` |
+| Consola | Todas las pruebas | Sin errores de JavaScript | ✅ | — |
+
+## Desafío 06: comprobante de demostración
+
+### El pedido de Ana
+«Quiero mostrarle a la clienta un resumen prolijo que pueda imprimir o ver desde su teléfono. Que no parezca una factura legal si todavía no tenemos ese sistema.»
+
+### Cómo se usa
+- Debajo del carrito está el **comprobante**: se arma solo con la compra actual y se actualiza con cada cambio (agregar, cambiar una cantidad, quitar, aplicar un descuento).
+- Muestra la **fecha y hora**, una tabla con **prenda, cantidad, precio unitario e importe**, y abajo el **subtotal**, el **descuento** y el **total a pagar**.
+- Arriba dice bien visible **«Comprobante interno de prueba - no fiscal»**, y abajo: «Documento interno sin validez fiscal. No reemplaza a la factura.»
+- **Imprimir comprobante** abre la ventana de impresión del navegador (también sirve para «Guardar como PDF»). En el papel sale **solo el comprobante**: sin botones, campos ni el resto de la caja.
+
+### Reglas
+- El comprobante usa **los mismos importes** que la caja: `mostrarCarrito()` los calcula una sola vez y se los pasa a `mostrarComprobante()`.
+- **Imprimir no cambia nada:** no toca el carrito ni el descuento, no guarda ventas y no mueve stock. Si se cancela la impresión, todo queda igual.
+- La fecha es la del **reloj del dispositivo** y se vuelve a poner justo antes de imprimir (`beforeprint`), así el papel tiene la hora real.
+- Con el carrito vacío, el comprobante dice «Todavía no hay prendas en la compra.» y el botón Imprimir está desactivado.
+- **Nueva compra** deja el comprobante vacío y en Gs. 0.
+- En el celular (360 px) entra entero, sin desplazar de costado: los nombres largos pasan a otra línea.
+
+### Decisiones para confirmar con Ana en la demostración
+- **El comprobante está siempre a la vista** debajo de la caja (no hay que tocar un botón para verlo).
+- **Qué datos muestra:** fecha, prendas, cantidades, precios, subtotal, descuento y total. No tiene número de comprobante, datos de la clienta ni datos de la boutique (RUC, dirección), para que no parezca una factura. Hay que preguntarle a Ana qué más necesita ver.
+- **Cómo se evita la confusión con una factura:** el rótulo «no fiscal» arriba, en un recuadro de color, y la leyenda abajo. Ver con Ana si le alcanza.
+
+### Cómo funciona por dentro
+- **HTML (`index.html`):** una `<section id="comprobante">` con un `<header>` (rótulo, título y `<time>` para la fecha) y una `<table>`: los encabezados van en `<thead>` (`<th scope="col">`), las prendas en `<tbody id="comprobante-renglones">` (vacío: lo llena JavaScript) y los totales en `<tfoot>`.
+- **JavaScript (`app.js`):** `mostrarComprobante(totalAntes, montoDescuento, totalAPagar)` recorre el carrito, crea un `<tr>` con cuatro `<td>` por prenda y escribe los totales. Los importes usan `formatoGuaranies` («Gs. 180.000») y la fecha `formatoFecha` («14/12/2026, 09:30 a. m.»). El botón llama a `window.print()`.
+- **CSS (`estilos.css`):** `.comprobante` lo muestra como un papel blanco. `@media (max-width: 380px)` achica la letra y los márgenes en el celular. `@media print` oculta el encabezado, el formulario, el carrito, el pie y el botón del comprobante, y deja el comprobante sin bordes ni sombra.
+
+### Pruebas del día 06
+Comprobadas en el navegador (Chromium) con un script de Playwright: 29 comprobaciones, todas correctas. También se repitieron las pruebas del día 05 (siguen igual).
+
+| Caso | Acción | Resultado esperado | Resultado obtenido | Captura |
+|---|---|---|---|---|
+| Inicio | Abrir la página | «Todavía no hay prendas…», todo en Gs. 0, Imprimir desactivado, rótulo no fiscal y fecha de hoy | ✅ | `comprobante-vacio.png` |
+| Dos prendas con descuento | Jean Recto 38 × 2 + Jean Mom 36 Negro × 1, aplicar 10% | Filas 360.000 y 220.000; subtotal 580.000; − 58.000; total Gs. 522.000 | ✅ | `dos-prendas-al-10.png` |
+| Caja = comprobante | (después de aplicar) | Los tres importes de la caja y del comprobante son iguales | ✅ | `pantalla-completa.png` |
+| Cambiar una cantidad | Jean Mom 1 → 2 | Fila 2 × 220.000 = 440.000; subtotal 800.000; − 80.000; total Gs. 720.000; caja igual | ✅ | `cambiar-cantidad.png` |
+| Descuento inválido | Aplicar 105 | El comprobante no cambia | ✅ | — |
+| Imprimir y cancelar | Tocar Imprimir comprobante | Se abre la impresión; carrito, descuento y totales iguales antes y después | ✅ | — |
+| Vista de impresión | Vista previa / Guardar como PDF | Solo el comprobante; ningún botón ni campo | ✅ | `vista-impresion.png`, `comprobante-impreso.pdf` |
+| Nombre con signos | `<b>Blusa</b>` escrito a mano | Se ve tal cual, como texto | ✅ | — |
+| Quitar | Quitar una prenda | El comprobante se recalcula | ✅ | — |
+| Celular | Pantalla de 360 px | Entra entero, sin desplazar de costado | ✅ | `celular-360.png` |
+| Nueva compra | Presionar Nueva compra | Comprobante vacío, Descuento (0%), Gs. 0, Imprimir desactivado | ✅ | — |
+| Regresión | Pruebas del día 05 (descuento, redondeo, editar, quitar) | Igual que antes | ✅ | — |
 | Consola | Todas las pruebas | Sin errores de JavaScript | ✅ | — |
 
 ## Pruebas realizadas (día 01)

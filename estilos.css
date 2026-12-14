@@ -606,6 +606,112 @@ button:disabled {
   color: var(--texto-suave);
 }
 
+/* ----- Comprobante (Día 06) -----
+   En pantalla se ve como un papel blanco, así se parece a lo que sale impreso. */
+.comprobante {
+  margin-top: 20px;
+  color: #1b2a3a;
+  background: #ffffff;
+  border-color: #d5dee5;
+}
+
+.comprobante-encabezado {
+  margin-bottom: 14px;
+  padding-bottom: 12px;
+  border-bottom: 2px dashed #b8c4cf;
+}
+
+/* El rótulo "no fiscal" bien visible, para que no se confunda con una factura */
+.comprobante-rotulo {
+  display: inline-block;
+  margin: 0 0 10px;
+  padding: 4px 10px;
+  border: 2px solid #b45309;
+  border-radius: 8px;
+  font-size: 0.75rem;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #b45309;
+}
+
+.comprobante h2 {
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 900;
+  color: var(--azul-noche);
+}
+
+.comprobante-datos {
+  margin: 4px 0 0;
+  font-size: 0.9rem;
+  color: #4a5b6c;
+}
+
+/* Tabla: ocupa todo el ancho; los nombres largos pasan a otra línea */
+.comprobante-tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.comprobante-tabla th,
+.comprobante-tabla td {
+  padding: 7px 4px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid #e2e8ee;
+}
+
+.comprobante-tabla thead th {
+  font-size: 0.72rem;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #4a5b6c;
+  border-bottom: 2px solid #1b2a3a;
+}
+
+/* Cantidades e importes: a la derecha y sin cortarse ("Gs. 180.000" en una sola línea) */
+.comprobante-tabla .numero {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.comprobante-tabla tfoot th {
+  font-weight: 700;
+  text-align: right;
+}
+
+.comprobante-tabla tfoot td {
+  font-weight: 700;
+}
+
+/* La fila del total gana sobre las reglas de tfoot porque su selector es más específico */
+.comprobante-tabla tfoot .comprobante-total th,
+.comprobante-tabla tfoot .comprobante-total td {
+  font-size: 1.1rem;
+  font-weight: 900;
+  color: var(--azul-noche);
+  border-top: 2px solid #1b2a3a;
+  border-bottom: none;
+}
+
+.comprobante-vacio {
+  color: #6b7b8c;
+  text-align: center;
+}
+
+.comprobante-aviso {
+  margin: 14px 0 16px;
+  font-size: 0.8rem;
+  color: #6b7b8c;
+}
+
+#imprimir {
+  width: 100%;
+}
+
 /* Pantallas chicas (celular) */
 @media (max-width: 380px) {
   .prendas {
@@ -618,5 +724,56 @@ button:disabled {
 
   .total strong {
     font-size: 1.8rem;
+  }
+
+  /* Día 06: en el celular, el comprobante usa menos margen y letra un poco más chica,
+     así las cuatro columnas entran en 360 px sin desplazar de costado */
+  .comprobante {
+    padding: 18px 14px;
+  }
+
+  .comprobante-tabla {
+    font-size: 0.8rem;
+  }
+
+  .comprobante-tabla th,
+  .comprobante-tabla td {
+    padding: 6px 2px;
+  }
+}
+
+/* ----- Impresión (Día 06) -----
+   Estas reglas solo valen al imprimir o guardar como PDF.
+   Se oculta todo menos el comprobante, y dentro del comprobante se oculta el botón.
+   No cambian ningún dato: solo cambian qué se ve en el papel. */
+@media print {
+  @page {
+    margin: 15mm;
+  }
+
+  body {
+    color: #000000;
+    background: #ffffff;
+  }
+
+  .decoracion,
+  .encabezado,
+  main.tarjeta,
+  .carrito,
+  .pie,
+  .comprobante button {
+    display: none;
+  }
+
+  .contenedor {
+    max-width: none;
+    padding: 0;
+  }
+
+  .comprobante {
+    margin: 0;
+    padding: 0;
+    border: none;
+    box-shadow: none;
   }
 }
