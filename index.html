@@ -18,7 +18,7 @@
     <header class="encabezado">
       <p class="etiqueta"><span class="barra"></span>BoutiqueControl / Ana Lucía</p>
       <h1>Caja <span>rápida</span></h1>
-      <p class="subtitulo">Agregá las prendas que lleva la clienta y mirá el total de la compra. Si cambia de idea, corregí la cantidad o quitá la prenda. Antes de cobrar, podés aplicar un descuento a toda la compra y mostrarle a la clienta el comprobante.</p>
+      <p class="subtitulo">Agregá las prendas que lleva la clienta y mirá el total de la compra. Si cambia de idea, corregí la cantidad o quitá la prenda. Antes de cobrar, podés aplicar un descuento a toda la compra y mostrarle a la clienta el comprobante. Buscá la prenda escribiendo su nombre, y da de alta las prendas nuevas con su foto.</p>
     </header>
 
     <main class="tarjeta">
@@ -27,6 +27,15 @@
         <!-- Lista de prendas: se arma desde prendas.js. Cada tarjeta es un botón de opción (radio). -->
         <fieldset class="campo lista-prendas">
           <legend>Prenda</legend>
+          <!-- Día 07: buscador. Este campo RECIBE lo que Ana escribe.
+               app.js escucha el evento "input" (cada letra) y filtra las tarjetas de abajo. -->
+          <div class="buscador">
+            <label for="buscar" class="solo-lector">Buscar prenda</label>
+            <input id="buscar" type="search" autocomplete="off" placeholder="Buscar prenda (ej: jean, 38, negro)" aria-describedby="resultados-busqueda" aria-controls="prendas">
+          </div>
+          <!-- Cuántas prendas coinciden con lo escrito (o que no hay ninguna) -->
+          <p id="resultados-busqueda" class="resultados-busqueda" aria-live="polite" hidden></p>
+          <!-- Día 07: estas tarjetas son los RESULTADOS: app.js oculta las que no coinciden -->
           <div id="prendas" class="prendas"></div>
           <!-- Muestra en texto cuál prenda está elegida ahora -->
           <p id="prenda-elegida" class="prenda-elegida" aria-live="polite">Ninguna prenda elegida. Podés escribir el nombre y el precio a mano.</p>
@@ -60,6 +69,51 @@
       <!-- Aquí se muestra el aviso de "agregado" o los mensajes de error -->
       <div id="mensaje" class="mensaje" aria-live="polite" hidden></div>
     </main>
+
+    <!-- Día 07: alta de una prenda nueva, con foto opcional.
+         La prenda se guarda en el navegador (localStorage), así sigue en la lista al recargar. -->
+    <section class="tarjeta alta-prenda" aria-labelledby="titulo-alta">
+      <h2 id="titulo-alta">Nueva prenda</h2>
+      <form id="form-alta" novalidate>
+        <div class="campo">
+          <label for="alta-nombre">Nombre</label>
+          <input id="alta-nombre" type="text" maxlength="40" autocomplete="off" placeholder="Ej: Jean Wide Leg">
+        </div>
+
+        <div class="campo-doble">
+          <div class="campo">
+            <label for="alta-talle">Talle</label>
+            <input id="alta-talle" type="text" maxlength="10" autocomplete="off" placeholder="Ej: 40">
+          </div>
+          <div class="campo">
+            <label for="alta-color">Color</label>
+            <input id="alta-color" type="text" maxlength="25" autocomplete="off" placeholder="Ej: Negro">
+          </div>
+        </div>
+
+        <div class="campo">
+          <label for="alta-precio">Precio</label>
+          <div class="entrada-con-prefijo">
+            <span class="prefijo">Gs.</span>
+            <input id="alta-precio" type="text" inputmode="numeric" autocomplete="off" placeholder="Ej: 230.000">
+          </div>
+        </div>
+
+        <!-- La foto es opcional. accept="image/*" hace que el selector muestre solo imágenes
+             (en el celular ofrece la cámara o la galería). -->
+        <div class="campo">
+          <label for="alta-foto">Foto (opcional)</label>
+          <div class="elegir-foto">
+            <img id="alta-vista-previa" class="vista-previa" alt="Vista previa de la foto elegida" hidden>
+            <input id="alta-foto" type="file" accept="image/*">
+          </div>
+        </div>
+
+        <button type="submit" id="guardar-prenda" class="principal">Guardar prenda</button>
+      </form>
+
+      <div id="mensaje-alta" class="mensaje" aria-live="polite" hidden></div>
+    </section>
 
     <!-- Carrito (Día 03): la lista de renglones la arma app.js desde el array "carrito" -->
     <section class="tarjeta carrito" aria-labelledby="titulo-carrito">

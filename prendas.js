@@ -1,6 +1,8 @@
 // ===== Lista de prendas de BoutiqueControl (datos ficticios) =====
 // Cada variante tiene un id único, porque puede haber varias prendas con el mismo nombre.
 // Lo que las diferencia es el talle y el color (acordado con Ana).
+// Día 07: estas son las prendas de fábrica (sin foto). Las que Ana da de alta desde la página
+// se guardan en el navegador (localStorage) y app.js las suma a esta lista al abrir.
 const PRENDAS = [
   { id: "recto-38-azul-claro", nombre: "Jean Recto", talle: "38", color: "Azul claro", precio: 180000 },
   { id: "recto-42-azul-oscuro", nombre: "Jean Recto", talle: "42", color: "Azul oscuro", precio: 195000 },

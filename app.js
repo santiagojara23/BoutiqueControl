@@ -5,6 +5,7 @@
 // Día 04: Ana puede cambiar la cantidad de un renglón o quitarlo sin tocar los demás.
 // Día 05: descuento en caja: un porcentaje para toda la compra, con el total antes y después.
 // Día 06: comprobante interno (no fiscal) para ver en el celular o imprimir.
+// Día 07: buscador de prendas mientras se escribe, y alta de prendas nuevas con foto.
 
 // Referencias a los elementos de la página
 const formulario = document.getElementById("formulario");
@@ -37,6 +38,18 @@ const etiquetaDescuentoComprobante = document.getElementById("comprobante-etique
 const textoDescuentoComprobante = document.getElementById("comprobante-descuento");
 const textoTotalComprobante = document.getElementById("comprobante-total");
 const botonImprimir = document.getElementById("imprimir");
+// Día 07: buscador y alta de prendas
+const campoBuscar = document.getElementById("buscar");
+const textoResultados = document.getElementById("resultados-busqueda");
+const formAlta = document.getElementById("form-alta");
+const campoAltaNombre = document.getElementById("alta-nombre");
+const campoAltaTalle = document.getElementById("alta-talle");
+const campoAltaColor = document.getElementById("alta-color");
+const campoAltaPrecio = document.getElementById("alta-precio");
+const campoAltaFoto = document.getElementById("alta-foto");
+const vistaPrevia = document.getElementById("alta-vista-previa");
+const botonGuardarPrenda = document.getElementById("guardar-prenda");
+const mensajeAlta = document.getElementById("mensaje-alta");
 
 // Formateador de moneda paraguaya: 450000 -> "Gs. 450.000"
 const formatoGuaranies = new Intl.NumberFormat("es-PY", {
@@ -132,38 +145,115 @@ function describirPrenda(prenda) {
   return `${prenda.nombre} · Talle ${prenda.talle} · ${prenda.color}`;
 }
 
-// Busca la prenda que está marcada en la lista (o null si no hay ninguna)
-function prendaSeleccionada() {
-  const opcion = formulario.querySelector('input[name="prenda"]:checked');
-  return opcion ? PRENDAS.find((prenda) => prenda.id === opcion.value) : null;
+// ===== Prendas dadas de alta por Ana (Día 07) =====
+
+// Nombre del "cajón" del navegador donde se guardan las prendas nuevas
+const CLAVE_PRENDAS_NUEVAS = "boutiquecontrol.prendasNuevas";
+
+// Revisa que un objeto leído del navegador tenga la forma de una prenda.
+// Si alguien tocó lo guardado a mano, lo que no sirve se descarta en vez de romper la página.
+function esPrendaValida(p) {
+  return (
+    p !== null &&
+    typeof p === "object" &&
+    typeof p.id === "string" &&
+    typeof p.nombre === "string" &&
+    typeof p.talle === "string" &&
+    typeof p.color === "string" &&
+    Number.isSafeInteger(p.precio) &&
+    p.precio > 0 &&
+    // foto: null (sin foto) o una imagen guardada como texto "data:image/..."
+    (p.foto === null || (typeof p.foto === "string" && p.foto.startsWith("data:image/")))
+  );
 }
 
-// Arma una tarjeta por cada prenda de PRENDAS.
-// Cada tarjeta es un <label> con un radio adentro: al tocar la tarjeta se elige la prenda.
+// Lee las prendas guardadas. localStorage solo guarda texto,
+// por eso se guardan con JSON.stringify y acá se vuelven objetos con JSON.parse.
+function leerPrendasNuevas() {
+  try {
+    const texto = localStorage.getItem(CLAVE_PRENDAS_NUEVAS);
+    if (texto === null) return []; // todavía no se dio de alta ninguna
+    const lista = JSON.parse(texto);
+    return Array.isArray(lista) ? lista.filter(esPrendaValida) : [];
+  } catch {
+    return []; // texto roto o navegador sin permiso: se sigue con las prendas de fábrica
+  }
+}
+
+// Guarda la lista completa de prendas nuevas. Devuelve true si se pudo.
+// Puede fallar si se llena el espacio del navegador (unos 5 MB, por eso las fotos se achican).
+function guardarPrendasNuevas(lista) {
+  try {
+    localStorage.setItem(CLAVE_PRENDAS_NUEVAS, JSON.stringify(lista));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// Las prendas nuevas, leídas al abrir la página
+let prendasNuevas = leerPrendasNuevas();
+
+// Todas las prendas que se pueden vender: las de prendas.js y las dadas de alta
+function todasLasPrendas() {
+  return [...PRENDAS, ...prendasNuevas];
+}
+
+// Busca la prenda que está marcada en la lista (o null si no hay ninguna).
+// El radio guarda solo el id; con el id se encuentra el objeto completo (nombre, precio, foto).
+function prendaSeleccionada() {
+  const opcion = formulario.querySelector('input[name="prenda"]:checked');
+  return opcion ? todasLasPrendas().find((prenda) => prenda.id === opcion.value) : null;
+}
+
+// Día 07: la miniatura de la tarjeta. Así el programa sabe qué imagen mostrar:
+// cada prenda trae su propia foto en prenda.foto (o null si no tiene).
+function crearMiniatura(prenda) {
+  if (prenda.foto) {
+    const imagen = document.createElement("img");
+    imagen.className = "prenda-foto";
+    imagen.src = prenda.foto;
+    imagen.alt = ""; // el nombre ya está escrito al lado: el lector de pantalla no lo repite
+    return imagen;
+  }
+  // Sin foto: un recuadro con el texto "Sin foto", del mismo tamaño
+  const sinFoto = document.createElement("span");
+  sinFoto.className = "prenda-foto sin-foto";
+  sinFoto.textContent = "Sin foto";
+  return sinFoto;
+}
+
+// Arma la tarjeta de UNA prenda: un <label> con un radio adentro,
+// así al tocar la tarjeta se elige la prenda.
+function crearTarjetaPrenda(prenda) {
+  const tarjeta = document.createElement("label");
+  tarjeta.className = "tarjeta-prenda";
+
+  const opcion = document.createElement("input");
+  opcion.type = "radio";
+  opcion.name = "prenda";
+  opcion.value = prenda.id;
+
+  const nombre = document.createElement("span");
+  nombre.className = "prenda-nombre";
+  nombre.textContent = prenda.nombre;
+
+  const detalle = document.createElement("span");
+  detalle.className = "prenda-detalle";
+  detalle.textContent = `Talle ${prenda.talle} · ${prenda.color}`;
+
+  const precio = document.createElement("span");
+  precio.className = "prenda-precio";
+  precio.textContent = formatoGuaranies.format(prenda.precio);
+
+  tarjeta.append(opcion, crearMiniatura(prenda), nombre, detalle, precio);
+  return tarjeta;
+}
+
+// Arma una tarjeta por cada prenda (las de fábrica y las dadas de alta)
 function crearTarjetasPrendas() {
-  for (const prenda of PRENDAS) {
-    const tarjeta = document.createElement("label");
-    tarjeta.className = "tarjeta-prenda";
-
-    const opcion = document.createElement("input");
-    opcion.type = "radio";
-    opcion.name = "prenda";
-    opcion.value = prenda.id;
-
-    const nombre = document.createElement("span");
-    nombre.className = "prenda-nombre";
-    nombre.textContent = prenda.nombre;
-
-    const detalle = document.createElement("span");
-    detalle.className = "prenda-detalle";
-    detalle.textContent = `Talle ${prenda.talle} · ${prenda.color}`;
-
-    const precio = document.createElement("span");
-    precio.className = "prenda-precio";
-    precio.textContent = formatoGuaranies.format(prenda.precio);
-
-    tarjeta.append(opcion, nombre, detalle, precio);
-    contenedorPrendas.append(tarjeta);
+  for (const prenda of todasLasPrendas()) {
+    contenedorPrendas.append(crearTarjetaPrenda(prenda));
   }
 }
 
@@ -186,6 +276,66 @@ contenedorPrendas.addEventListener("change", () => {
 });
 
 crearTarjetasPrendas();
+
+// ===== Buscador (Día 07) =====
+
+// Pasa un texto a una forma fácil de comparar:
+// minúsculas, sin tildes y sin espacios de más. "  JEAN  Mom " -> "jean mom", "Clásico" -> "clasico"
+function normalizar(texto) {
+  return texto
+    .normalize("NFD")                 // separa la letra de su tilde: "á" -> "a" + "´"
+    .replace(/[\u0300-\u036f]/g, "") // borra las tildes sueltas
+    .toLowerCase()
+    .trim()
+    .replace(/\s+/g, " ");
+}
+
+// ¿La prenda coincide con lo buscado? Se busca en el nombre, el talle y el color.
+// Una búsqueda vacía coincide con todas.
+function coincide(prenda, busqueda) {
+  const textoPrenda = normalizar(`${prenda.nombre} talle ${prenda.talle} ${prenda.color}`);
+  return textoPrenda.includes(busqueda);
+}
+
+// Muestra solo las tarjetas que coinciden con lo que está escrito en el buscador.
+// No borra ni vuelve a crear tarjetas: solo las oculta (hidden), así la prenda elegida
+// sigue elegida aunque quede oculta.
+function filtrarPrendas() {
+  const busqueda = normalizar(campoBuscar.value);
+  const prendas = todasLasPrendas();
+  let cantidadVisibles = 0;
+
+  for (const tarjeta of contenedorPrendas.children) {
+    const id = tarjeta.querySelector("input").value;
+    const prenda = prendas.find((p) => p.id === id);
+    const seMuestra = coincide(prenda, busqueda);
+    tarjeta.hidden = !seMuestra;
+    if (seMuestra) cantidadVisibles = cantidadVisibles + 1;
+  }
+
+  // Aviso de resultados: solo cuando hay algo escrito
+  if (busqueda === "") {
+    textoResultados.hidden = true;
+    textoResultados.textContent = "";
+  } else if (cantidadVisibles === 0) {
+    textoResultados.hidden = false;
+    textoResultados.textContent = `Ninguna prenda coincide con «${campoBuscar.value.trim()}». Revisá lo escrito, o cargala a mano o como prenda nueva.`;
+  } else {
+    textoResultados.hidden = false;
+    const palabra = cantidadVisibles === 1 ? "prenda coincide" : "prendas coinciden";
+    textoResultados.textContent = `${cantidadVisibles} ${palabra} con «${campoBuscar.value.trim()}».`;
+  }
+}
+
+// Cada vez que Ana escribe o borra una letra, se filtra de nuevo (sin apretar Enter)
+campoBuscar.addEventListener("input", filtrarPrendas);
+
+// El buscador está dentro del formulario de venta: Enter ahí NO debe agregar al carrito
+campoBuscar.addEventListener("keydown", (evento) => {
+  if (evento.key === "Enter") {
+    evento.preventDefault();
+  }
+});
 
 // ===== Carrito =====
 
@@ -585,7 +735,8 @@ function ocultarMensaje() {
 
 // Deja el formulario listo para cargar otra prenda (no toca el carrito)
 function limpiarFormulario() {
-  formulario.reset(); // vacía los campos y desmarca la prenda elegida
+  formulario.reset(); // vacía los campos (también el buscador) y desmarca la prenda elegida
+  filtrarPrendas(); // Día 07: con el buscador vacío se vuelven a ver todas las prendas
   textoPrendaElegida.textContent = TEXTO_SIN_PRENDA;
   contenedorCampoNombre.hidden = false;
   for (const campo of [campoNombre, campoPrecio, campoCantidad]) {
@@ -632,7 +783,7 @@ formulario.addEventListener("submit", (evento) => {
   limpiarFormulario();
   ocultarAvisoCarrito(); // el aviso de un cambio anterior ya no corresponde
   mostrarAgregado(nuevo);
-  contenedorPrendas.querySelector("input").focus(); // listo para elegir la próxima prenda
+  campoBuscar.focus(); // Día 07: listo para buscar la próxima prenda
 });
 
 // Si Ana modifica un campo, el aviso o los errores anteriores ya no corresponden
@@ -647,7 +798,7 @@ for (const campo of [campoNombre, campoPrecio, campoCantidad]) {
 botonLimpiar.addEventListener("click", () => {
   limpiarFormulario();
   ocultarMensaje();
-  contenedorPrendas.querySelector("input").focus(); // vuelve a la primera prenda
+  campoBuscar.focus(); // Día 07: vuelve al buscador
 });
 
 // Día 05: "Aplicar descuento" (o Enter en el campo)
@@ -698,7 +849,7 @@ botonNuevaCompra.addEventListener("click", () => {
   limpiarFormulario();
   ocultarMensaje();
   ocultarAvisoCarrito();
-  contenedorPrendas.querySelector("input").focus();
+  campoBuscar.focus();
 });
 
 // Día 06: "Imprimir comprobante" abre la ventana de impresión del navegador
@@ -710,5 +861,168 @@ botonImprimir.addEventListener("click", () => {
 
 // Justo antes de imprimir (con el botón o con Ctrl+P), la fecha se pone al momento actual
 window.addEventListener("beforeprint", actualizarFechaComprobante);
+
+// ===== Alta de prendas nuevas (Día 07) =====
+
+// Datos de cada campo de texto del alta, para los mensajes de error
+const CAMPO_ALTA_NOMBRE = { nombre: "el nombre", ejemplo: "Jean Wide Leg" };
+const CAMPO_ALTA_TALLE = { nombre: "el talle", ejemplo: "40" };
+const CAMPO_ALTA_COLOR = { nombre: "el color", ejemplo: "Negro" };
+
+// Lado más largo de la foto guardada, en píxeles. Alcanza para la miniatura
+// y ocupa poco lugar en el navegador (una foto del celular puede pesar 3 MB o más).
+const LADO_MAXIMO_FOTO = 240;
+
+// Lee un texto obligatorio (nombre, talle o color) y le quita espacios de más.
+// Devuelve { valor } o { error }.
+function leerTextoObligatorio(texto, campo) {
+  const limpio = texto.trim().replace(/\s+/g, " ");
+  if (limpio === "") {
+    return { error: `Falta completar ${campo.nombre} (ej: ${campo.ejemplo}).` };
+  }
+  return { valor: limpio };
+}
+
+// Achica la foto elegida y la convierte en texto "data:image/jpeg;base64,...",
+// que se puede guardar en localStorage junto con la prenda.
+// Devuelve { valor } con ese texto, o { error } si el archivo no es una imagen que se pueda abrir.
+async function prepararFoto(archivo) {
+  if (!archivo.type.startsWith("image/")) {
+    return { error: "La foto tiene que ser una imagen (JPG, PNG o WEBP)." };
+  }
+  try {
+    const imagen = await createImageBitmap(archivo); // abre la imagen
+    const escala = Math.min(1, LADO_MAXIMO_FOTO / Math.max(imagen.width, imagen.height));
+    const lienzo = document.createElement("canvas");
+    lienzo.width = Math.round(imagen.width * escala);
+    lienzo.height = Math.round(imagen.height * escala);
+    lienzo.getContext("2d").drawImage(imagen, 0, 0, lienzo.width, lienzo.height);
+    return { valor: lienzo.toDataURL("image/jpeg", 0.8) };
+  } catch {
+    return { error: "No se pudo abrir la foto. Probá con otra imagen (JPG, PNG o WEBP)." };
+  }
+}
+
+// Inventa un id que no use ninguna otra prenda: "nueva-1765800000000"
+function crearIdPrenda() {
+  let numero = Date.now();
+  while (todasLasPrendas().some((p) => p.id === `nueva-${numero}`)) {
+    numero = numero + 1;
+  }
+  return `nueva-${numero}`;
+}
+
+// Mensajes del alta (mismo estilo que los de la venta)
+function mostrarMensajeAlta(tipo, textos) {
+  mensajeAlta.className = `mensaje ${tipo}`;
+  mensajeAlta.innerHTML = "";
+  if (tipo === "error") {
+    const lista = document.createElement("ul");
+    for (const texto of textos) {
+      const item = document.createElement("li");
+      item.textContent = texto;
+      lista.append(item);
+    }
+    mensajeAlta.append(lista);
+  } else {
+    const parrafo = document.createElement("span");
+    parrafo.textContent = textos[0];
+    mensajeAlta.append(parrafo);
+  }
+  mensajeAlta.hidden = false;
+}
+
+function ocultarMensajeAlta() {
+  mensajeAlta.hidden = true;
+  mensajeAlta.innerHTML = "";
+}
+
+// Vista previa de la foto elegida, antes de guardar (para ver que es la correcta)
+let direccionVistaPrevia = null;
+
+function mostrarVistaPrevia() {
+  if (direccionVistaPrevia) URL.revokeObjectURL(direccionVistaPrevia); // libera la anterior
+  direccionVistaPrevia = null;
+  const archivo = campoAltaFoto.files[0];
+  if (archivo && archivo.type.startsWith("image/")) {
+    direccionVistaPrevia = URL.createObjectURL(archivo);
+    vistaPrevia.src = direccionVistaPrevia;
+    vistaPrevia.hidden = false;
+  } else {
+    vistaPrevia.removeAttribute("src");
+    vistaPrevia.hidden = true;
+  }
+}
+
+campoAltaFoto.addEventListener("change", () => {
+  mostrarVistaPrevia();
+  ocultarMensajeAlta();
+});
+
+// Al tocar un campo del alta, el mensaje anterior y el rojo de ese campo ya no corresponden
+for (const campo of [campoAltaNombre, campoAltaTalle, campoAltaColor, campoAltaPrecio]) {
+  campo.addEventListener("input", () => {
+    ocultarMensajeAlta();
+    marcarCampo(campo, false);
+  });
+}
+
+// "Guardar prenda": valida, prepara la foto, guarda y suma la tarjeta a la lista
+formAlta.addEventListener("submit", async (evento) => {
+  evento.preventDefault();
+
+  const nombre = leerTextoObligatorio(campoAltaNombre.value, CAMPO_ALTA_NOMBRE);
+  const talle = leerTextoObligatorio(campoAltaTalle.value, CAMPO_ALTA_TALLE);
+  const color = leerTextoObligatorio(campoAltaColor.value, CAMPO_ALTA_COLOR);
+  const precio = leerEnteroPositivo(campoAltaPrecio.value, CAMPO_PRECIO);
+
+  marcarCampo(campoAltaNombre, Boolean(nombre.error));
+  marcarCampo(campoAltaTalle, Boolean(talle.error));
+  marcarCampo(campoAltaColor, Boolean(color.error));
+  marcarCampo(campoAltaPrecio, Boolean(precio.error));
+
+  const errores = [nombre.error, talle.error, color.error, precio.error].filter(Boolean);
+
+  // Mientras se prepara la foto, el botón queda desactivado (evita guardar dos veces)
+  botonGuardarPrenda.disabled = true;
+  let foto = { valor: null }; // sin foto, si no eligió ninguna
+  const archivo = campoAltaFoto.files[0];
+  if (archivo) {
+    foto = await prepararFoto(archivo);
+    if (foto.error) errores.push(foto.error);
+  }
+  botonGuardarPrenda.disabled = false;
+
+  if (errores.length > 0) {
+    mostrarMensajeAlta("error", errores);
+    return; // con un dato inválido no se guarda nada
+  }
+
+  // La prenda nueva tiene la misma forma que las de prendas.js, más la foto
+  const prenda = {
+    id: crearIdPrenda(),
+    nombre: nombre.valor,
+    talle: talle.valor,
+    color: color.valor,
+    precio: precio.valor,
+    foto: foto.valor, // acá queda vinculada la foto con ESTA prenda
+  };
+
+  // Primero se guarda; si el navegador no tiene lugar, no se agrega nada
+  if (!guardarPrendasNuevas([...prendasNuevas, prenda])) {
+    mostrarMensajeAlta("error", [
+      "No se pudo guardar: el navegador no tiene más lugar. Probá con otra foto o sin foto.",
+    ]);
+    return;
+  }
+  prendasNuevas.push(prenda);
+
+  contenedorPrendas.append(crearTarjetaPrenda(prenda));
+  filtrarPrendas(); // si hay una búsqueda escrita, la tarjeta nueva respeta ese filtro
+
+  formAlta.reset();
+  mostrarVistaPrevia(); // sin archivo: oculta la vista previa
+  mostrarMensajeAlta("exito", [`Guardada: ${describirPrenda(prenda)}. Ya podés buscarla y venderla.`]);
+});
 
 mostrarCarrito(); // al abrir la página: carrito vacío y total Gs. 0

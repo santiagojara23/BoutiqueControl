@@ -185,17 +185,46 @@ fieldset.lista-prendas {
   color: var(--texto-suave);
 }
 
+/* ----- Buscador (Día 07) ----- */
+.buscador {
+  margin-bottom: 10px;
+}
+
+/* Texto que solo leen los lectores de pantalla (el campo ya se explica con su placeholder) */
+.solo-lector {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+#buscar {
+  font-size: 1.1rem;
+}
+
+.resultados-busqueda {
+  margin: 0 0 10px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--celeste);
+}
+
 .prendas {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 10px;
 }
 
+/* Día 07: la tarjeta tiene dos columnas: la miniatura a la izquierda y los textos a la derecha */
 .tarjeta-prenda {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
+  display: grid;
+  grid-template-columns: 52px 1fr;
+  column-gap: 10px;
+  row-gap: 3px;
+  align-content: start;
   margin: 0;
   padding: 12px 14px;
   border: 2px solid var(--azul-borde);
@@ -210,6 +239,43 @@ fieldset.lista-prendas {
 
 .tarjeta-prenda:hover {
   border-color: var(--texto-suave);
+}
+
+/* Día 07: "display: grid" le ganaría al atributo hidden; esta regla asegura que
+   las tarjetas que no coinciden con la búsqueda de verdad no se vean */
+.tarjeta-prenda[hidden] {
+  display: none;
+}
+
+/* Miniatura: ocupa las tres filas de texto (nombre, detalle y precio) */
+.prenda-foto {
+  grid-row: 1 / span 3;
+  width: 52px;
+  height: 52px;
+  border-radius: 8px;
+  object-fit: cover; /* recorta la foto para llenar el cuadrado sin deformarla */
+  background: var(--fondo-claro);
+}
+
+.prenda-foto.sin-foto {
+  display: grid;
+  place-items: center;
+  font-size: 0.65rem;
+  font-weight: 700;
+  line-height: 1.1;
+  text-align: center;
+  color: var(--texto-suave);
+  background: transparent;
+  border: 1px dashed var(--azul-borde);
+}
+
+/* Los textos van en la segunda columna, uno debajo del otro */
+.prenda-nombre,
+.prenda-detalle,
+.prenda-precio {
+  grid-column: 2;
+  min-width: 0;
+  padding-right: 18px; /* lugar para la tilde de la prenda elegida */
 }
 
 /* El radio queda oculto a la vista, pero sigue funcionando con teclado y lectores de pantalla */
@@ -362,6 +428,60 @@ button:focus-visible {
 }
 
 /* ----- Carrito (Día 03) ----- */
+/* ----- Alta de prenda (Día 07) ----- */
+.alta-prenda {
+  margin-top: 20px;
+}
+
+.alta-prenda h2 {
+  margin: 0 0 14px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--texto-suave);
+}
+
+/* Talle y color, uno al lado del otro */
+.campo-doble {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.alta-prenda input {
+  font-size: 1.1rem;
+}
+
+.elegir-foto {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.alta-prenda input[type="file"] {
+  padding: 10px;
+  font-size: 0.9rem;
+  font-weight: 400;
+}
+
+.vista-previa {
+  flex: none;
+  width: 64px;
+  height: 64px;
+  border-radius: 10px;
+  object-fit: cover;
+}
+
+#guardar-prenda {
+  width: 100%;
+}
+
+#guardar-prenda:disabled {
+  cursor: wait;
+  filter: grayscale(0.6);
+}
+
 .carrito {
   margin-top: 20px;
 }
@@ -759,6 +879,7 @@ button:disabled {
   .decoracion,
   .encabezado,
   main.tarjeta,
+  .alta-prenda,
   .carrito,
   .pie,
   .comprobante button {
