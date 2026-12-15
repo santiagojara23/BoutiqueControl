@@ -207,7 +207,9 @@ function prendaSeleccionada() {
 }
 
 // Día 07: la miniatura de la tarjeta. Así el programa sabe qué imagen mostrar:
-// cada prenda trae su propia foto en prenda.foto (o null si no tiene).
+// cada prenda trae su propia foto en prenda.foto. Puede ser la ruta de un archivo
+// ("fotos/mom-36-negro.jpg", prendas de fábrica), la foto guardada como texto
+// ("data:image/jpeg;...", prendas dadas de alta) o null si no tiene foto.
 function crearMiniatura(prenda) {
   if (prenda.foto) {
     const imagen = document.createElement("img");

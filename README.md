@@ -17,7 +17,8 @@ Abrí `index.html` con doble clic (Chrome, Edge o Firefox). No necesita instalar
 ## Archivos
 - `index.html`: estructura de la página (campos, botones, zona de resultado).
 - `estilos.css`: diseño visual.
-- `prendas.js`: lista de prendas ficticias de fábrica (nombre, talle, color y precio). Desde el día 07, las prendas nuevas se dan de alta desde la página (con foto) y se guardan en el navegador.
+- `prendas.js`: lista de prendas ficticias de fábrica (nombre, talle, color, precio y foto).
+- `fotos/`: una foto por cada prenda de fábrica (dibujos propios, sin derechos de terceros ni marcas de agua). Desde el día 07, las prendas nuevas se dan de alta desde la página (con foto) y se guardan en el navegador.
 - `app.js`: arma las tarjetas de prendas, filtra con el buscador, da de alta prendas nuevas con foto, carga el precio, valida, maneja el carrito (agregar, juntar, cambiar cantidad, quitar, total, descuento), lo muestra en pantalla, arma el comprobante y maneja los botones.
 - `evidencias/`: capturas de las pruebas del día 01. Las de cada día siguiente están en `evidencias/dia-02/`, `evidencias/dia-03/`, `evidencias/dia-04/`, `evidencias/dia-05/`, `evidencias/dia-06/` y `evidencias/dia-07/`.
 - `estudio/`: registro de estudio de cada desafío.
@@ -283,7 +284,7 @@ Comprobadas en el navegador (Chromium) con un script de Playwright: 29 comprobac
 ### El pedido (de la prueba con Ana del 14/12)
 En la demostración del día 06, Santiago le propuso a Ana un buscador. Pedro lo pidió para hoy, junto con fotos:
 1. **Buscador:** Ana escribe y ve las coincidencias debajo **mientras escribe**, sin apretar Enter. Al elegir una prenda, sigue la venta como siempre.
-2. **Foto por producto:** al dar de alta una prenda se le puede cargar una foto, y se ve una **miniatura junto a su nombre** en los resultados. Una prenda puede no tener foto. Las fotos **siguen con su prenda al recargar** la página.
+2. **Foto por producto:** al dar de alta una prenda se le puede cargar una foto, y se ve una **miniatura junto a su nombre** en los resultados. Una prenda puede no tener foto. Las fotos **siguen con su prenda al recargar** la página. Además, las 6 prendas de fábrica tienen su propia foto en `fotos/`.
 
 ### Cómo se usa
 - **Buscar:** arriba de la lista hay un campo «Buscar prenda». Con cada letra, la lista muestra solo las prendas que coinciden y debajo dice cuántas («2 prendas coinciden con «mom»»). Si no coincide ninguna, lo avisa. Al borrar lo escrito, vuelven todas.
@@ -293,7 +294,7 @@ En la demostración del día 06, Santiago le propuso a Ana un buscador. Pedro lo
 
 ### Reglas
 - Nombre, talle, color y precio son obligatorios (talle y color son los que distinguen dos prendas iguales, como se acordó con Ana el día 02). El precio sigue las mismas reglas que en la caja.
-- La foto es opcional. Si el archivo no es una imagen o no se puede abrir, se avisa y no se guarda nada. Sin foto, la tarjeta muestra un recuadro «Sin foto».
+- En el alta, la foto es opcional. Si el archivo no es una imagen o no se puede abrir, se avisa y no se guarda nada. Sin foto, la tarjeta muestra un recuadro «Sin foto».
 - La foto se **achica a 240 px** de lado antes de guardarla (una foto del celular puede pesar varios MB y el navegador guarda unos 5 MB en total).
 - Enter en el buscador **no agrega** al carrito.
 - Si la prenda elegida queda oculta por la búsqueda, **sigue elegida** (abajo dice «Elegida: …»).
@@ -302,7 +303,7 @@ En la demostración del día 06, Santiago le propuso a Ana un buscador. Pedro lo
 ### Decisiones para confirmar con Ana en la demostración
 - **Dónde se guardan las prendas nuevas:** en este navegador (localStorage). Si Ana abre la página en otro celular o borra los datos del navegador, no las ve. Cuando haya servidor y base de datos (semana 5 del plan), se guardan ahí.
 - **No hay botón para borrar o editar una prenda dada de alta**, ni para cambiarle la foto: no se pidió. Preguntarle si lo necesita.
-- **Las prendas de fábrica no tienen foto** (solo se carga foto al dar de alta). Ver si quiere agregarles foto también.
+- **Las prendas de fábrica tienen una foto dibujada** (en `fotos/`), con su corte y su color, para la demostración. Cuando Ana tenga fotos reales de su mercadería, se reemplazan esos archivos.
 - **Después de guardar una prenda no se elige sola** para la venta: se busca y se toca, como cualquier otra.
 - **La búsqueda es por «contiene»:** «j» muestra todo lo que tenga una j en el nombre, el talle o el color.
 
@@ -317,11 +318,11 @@ En la demostración del día 06, Santiago le propuso a Ana un buscador. Pedro lo
 - **CSS (`estilos.css`):** la tarjeta pasa a `display: grid` con dos columnas (miniatura de 52 px y textos). `.tarjeta-prenda[hidden] { display: none; }` hace falta porque `display: grid` le ganaría al atributo `hidden`. `object-fit: cover` recorta la foto sin deformarla. En `@media print` se agregó `.alta-prenda`.
 
 ### Pruebas del día 07
-Comprobadas en el navegador (Chromium) con un script de Playwright, servido por `http://` para probar la recarga: 53 comprobaciones, todas correctas. También se repitieron las 29 pruebas del día 06 (siguen igual).
+Comprobadas en el navegador (Chromium) con un script de Playwright, servido por `http://` para probar la recarga: 54 comprobaciones, todas correctas. También se repitieron las 29 pruebas del día 06 (siguen igual).
 
 | Caso | Acción | Resultado esperado | Resultado obtenido | Captura |
 |---|---|---|---|---|
-| Inicio | Abrir la página | 6 prendas, todas «Sin foto», sin aviso de búsqueda | ✅ | `01-inicio.png` |
+| Inicio | Abrir la página | 6 prendas, cada una con SU foto de `fotos/` (cargada), sin aviso de búsqueda | ✅ | `01-inicio.png` |
 | Letra por letra | Escribir «j», después «je» | 6 coincidencias en cada paso, sin Enter | ✅ | — |
 | Buscar | «mom» | Solo los 2 Jean Mom, «2 prendas coinciden» | ✅ | `02-buscar-mom.png` |
 | Mayúsculas y tildes | «NEGRO», «clasico», «38», «  jean   recto » | 1, 1 (Azul clásico), 1, 2 | ✅ | — |
