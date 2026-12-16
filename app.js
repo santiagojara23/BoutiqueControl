@@ -6,6 +6,7 @@
 // Día 05: descuento en caja: un porcentaje para toda la compra, con el total antes y después.
 // Día 06: comprobante interno (no fiscal) para ver en el celular o imprimir.
 // Día 07: buscador de prendas mientras se escribe, y alta de prendas nuevas con foto.
+// Día 08: catálogo con SKU, código de barras y stock de cada variante.
 
 // Referencias a los elementos de la página
 const formulario = document.getElementById("formulario");
@@ -50,6 +51,14 @@ const campoAltaFoto = document.getElementById("alta-foto");
 const vistaPrevia = document.getElementById("alta-vista-previa");
 const botonGuardarPrenda = document.getElementById("guardar-prenda");
 const mensajeAlta = document.getElementById("mensaje-alta");
+// Día 08: catálogo y campos nuevos del alta
+const campoAltaCategoria = document.getElementById("alta-categoria");
+const campoAltaSku = document.getElementById("alta-sku");
+const campoAltaCodigo = document.getElementById("alta-codigo");
+const campoAltaStockMinimo = document.getElementById("alta-stock-minimo");
+const campoAltaStock = document.getElementById("alta-stock");
+const filasCatalogo = document.getElementById("catalogo-filas");
+const textoCantidadCatalogo = document.getElementById("catalogo-cantidad");
 
 // Formateador de moneda paraguaya: 450000 -> "Gs. 450.000"
 const formatoGuaranies = new Intl.NumberFormat("es-PY", {
@@ -163,8 +172,20 @@ function esPrendaValida(p) {
     Number.isSafeInteger(p.precio) &&
     p.precio > 0 &&
     // foto: null (sin foto) o una imagen guardada como texto "data:image/..."
-    (p.foto === null || (typeof p.foto === "string" && p.foto.startsWith("data:image/")))
+    (p.foto === null || (typeof p.foto === "string" && p.foto.startsWith("data:image/"))) &&
+    // Día 08: los datos nuevos pueden faltar (prendas guardadas el día 07), pero si están deben servir
+    (p.categoria === undefined || typeof p.categoria === "string") &&
+    (p.sku === undefined || p.sku === null || typeof p.sku === "string") &&
+    (p.codigoBarras === undefined || p.codigoBarras === null || typeof p.codigoBarras === "string") &&
+    (p.stockMinimo === undefined || (Number.isSafeInteger(p.stockMinimo) && p.stockMinimo >= 0)) &&
+    (p.stock === undefined || (Number.isSafeInteger(p.stock) && p.stock >= 0))
   );
+}
+
+// Día 08: completa los datos que faltan en las prendas guardadas el día 07
+// (no tenían categoría, SKU, código ni stock). Lo que la prenda ya tiene, se respeta.
+function completarDatosCatalogo(p) {
+  return { categoria: "Sin categoría", sku: null, codigoBarras: null, stockMinimo: 0, stock: 0, ...p };
 }
 
 // Lee las prendas guardadas. localStorage solo guarda texto,
@@ -174,7 +195,7 @@ function leerPrendasNuevas() {
     const texto = localStorage.getItem(CLAVE_PRENDAS_NUEVAS);
     if (texto === null) return []; // todavía no se dio de alta ninguna
     const lista = JSON.parse(texto);
-    return Array.isArray(lista) ? lista.filter(esPrendaValida) : [];
+    return Array.isArray(lista) ? lista.filter(esPrendaValida).map(completarDatosCatalogo) : [];
   } catch {
     return []; // texto roto o navegador sin permiso: se sigue con las prendas de fábrica
   }
@@ -249,6 +270,14 @@ function crearTarjetaPrenda(prenda) {
   precio.textContent = formatoGuaranies.format(prenda.precio);
 
   tarjeta.append(opcion, crearMiniatura(prenda), nombre, detalle, precio);
+
+  // Día 08: el SKU también en la tarjeta, para no confundir dos variantes al cobrar
+  if (prenda.sku) {
+    const sku = document.createElement("span");
+    sku.className = "prenda-sku";
+    sku.textContent = `SKU ${prenda.sku}`;
+    tarjeta.append(sku);
+  }
   return tarjeta;
 }
 
@@ -278,6 +307,54 @@ contenedorPrendas.addEventListener("change", () => {
 });
 
 crearTarjetasPrendas();
+
+// ===== Catálogo (Día 08) =====
+
+// Arma la fila de UNA variante. Cada dato del objeto va a una celda.
+// data-titulo guarda el nombre de la columna: en el celular, CSS lo muestra al lado del dato.
+function crearFilaCatalogo(prenda) {
+  const fila = document.createElement("tr");
+  fila.dataset.id = prenda.id; // el id estable queda en la fila (se ve con Inspeccionar)
+
+  // [título de la columna, texto que se muestra, clase CSS]
+  const datos = [
+    ["Categoría", prenda.categoria, ""],
+    ["Talle", prenda.talle, ""],
+    ["Color", prenda.color, ""],
+    ["Precio", formatoGuaranies.format(prenda.precio), "numero"],
+    ["SKU", prenda.sku ?? "—", "codigo"],                     // ?? : si es null, muestra «—»
+    ["Código de barras", prenda.codigoBarras ?? "—", "codigo"],
+    ["Stock mín.", String(prenda.stockMinimo), "numero"],
+    ["Stock (demo)", String(prenda.stock), "numero"],
+  ];
+
+  // La primera celda es el modelo: un <th scope="row"> porque es el título de la fila
+  const modelo = document.createElement("th");
+  modelo.scope = "row";
+  modelo.textContent = prenda.nombre;
+  fila.append(modelo);
+
+  for (const [titulo, texto, clase] of datos) {
+    const celda = document.createElement("td");
+    celda.dataset.titulo = titulo;
+    celda.className = clase;
+    celda.textContent = texto; // textContent: el código queda como texto, con sus ceros
+    fila.append(celda);
+  }
+  return fila;
+}
+
+// Vuelve a dibujar todo el catálogo desde los objetos (las de fábrica y las dadas de alta)
+function mostrarCatalogo() {
+  filasCatalogo.innerHTML = "";
+  const prendas = todasLasPrendas();
+  for (const prenda of prendas) {
+    filasCatalogo.append(crearFilaCatalogo(prenda));
+  }
+  textoCantidadCatalogo.textContent = `${prendas.length} variantes`;
+}
+
+mostrarCatalogo();
 
 // ===== Buscador (Día 07) =====
 
@@ -870,6 +947,51 @@ window.addEventListener("beforeprint", actualizarFechaComprobante);
 const CAMPO_ALTA_NOMBRE = { nombre: "el nombre", ejemplo: "Jean Wide Leg" };
 const CAMPO_ALTA_TALLE = { nombre: "el talle", ejemplo: "40" };
 const CAMPO_ALTA_COLOR = { nombre: "el color", ejemplo: "Negro" };
+// Día 08
+const CAMPO_ALTA_CATEGORIA = { nombre: "la categoría", ejemplo: "Jean" };
+const CAMPO_STOCK_MINIMO = { nombre: "el stock mínimo", ejemplo: "2", negativo: "negativo" };
+const CAMPO_STOCK = { nombre: "el stock", ejemplo: "5", negativo: "negativo" };
+
+// Día 08: lee un stock: entero desde 0. Es igual que leerEnteroPositivo, pero acepta el 0
+// (una prenda puede estar agotada). Devuelve { valor } o { error }.
+function leerEnteroNoNegativo(texto, campo) {
+  if (texto.trim() === "0") {
+    return { valor: 0 };
+  }
+  return leerEnteroPositivo(texto, campo);
+}
+
+// Día 08: lee el SKU. Se guarda en MAYÚSCULAS y como texto. Letras, números y guiones.
+// No se puede repetir: dos variantes nunca comparten SKU.
+function leerSku(texto) {
+  const limpio = texto.trim().toUpperCase();
+  if (limpio === "") {
+    return { error: "Falta completar el SKU (ej: JW-40-NEG)." };
+  }
+  if (!/^[A-Z0-9][A-Z0-9-]*$/.test(limpio)) {
+    return { error: "El SKU solo puede tener letras sin tilde, números y guiones (ej: JW-40-NEG)." };
+  }
+  if (todasLasPrendas().some((p) => p.sku === limpio)) {
+    return { error: `Ya hay una prenda con el SKU ${limpio}. Cada variante necesita uno distinto.` };
+  }
+  return { valor: limpio };
+}
+
+// Día 08: lee el código de barras. Es TEXTO hecho solo de dígitos (entre 8 y 14),
+// así «0078910000083» conserva los ceros del principio. Tampoco se puede repetir.
+function leerCodigoBarras(texto) {
+  const limpio = texto.trim();
+  if (limpio === "") {
+    return { error: "Falta completar el código de barras (ej: 0078910000083)." };
+  }
+  if (!/^\d{8,14}$/.test(limpio)) {
+    return { error: "El código de barras debe tener solo números, entre 8 y 14 (ej: 0078910000083)." };
+  }
+  if (todasLasPrendas().some((p) => p.codigoBarras === limpio)) {
+    return { error: `Ya hay una prenda con el código de barras ${limpio}.` };
+  }
+  return { valor: limpio };
+}
 
 // Lado más largo de la foto guardada, en píxeles. Alcanza para la miniatura
 // y ocupa poco lugar en el navegador (una foto del celular puede pesar 3 MB o más).
@@ -962,7 +1084,11 @@ campoAltaFoto.addEventListener("change", () => {
 });
 
 // Al tocar un campo del alta, el mensaje anterior y el rojo de ese campo ya no corresponden
-for (const campo of [campoAltaNombre, campoAltaTalle, campoAltaColor, campoAltaPrecio]) {
+const CAMPOS_ALTA = [
+  campoAltaNombre, campoAltaCategoria, campoAltaTalle, campoAltaColor, campoAltaPrecio,
+  campoAltaSku, campoAltaCodigo, campoAltaStockMinimo, campoAltaStock,
+];
+for (const campo of CAMPOS_ALTA) {
   campo.addEventListener("input", () => {
     ocultarMensajeAlta();
     marcarCampo(campo, false);
@@ -977,13 +1103,24 @@ formAlta.addEventListener("submit", async (evento) => {
   const talle = leerTextoObligatorio(campoAltaTalle.value, CAMPO_ALTA_TALLE);
   const color = leerTextoObligatorio(campoAltaColor.value, CAMPO_ALTA_COLOR);
   const precio = leerEnteroPositivo(campoAltaPrecio.value, CAMPO_PRECIO);
+  // Día 08
+  const categoria = leerTextoObligatorio(campoAltaCategoria.value, CAMPO_ALTA_CATEGORIA);
+  const sku = leerSku(campoAltaSku.value);
+  const codigo = leerCodigoBarras(campoAltaCodigo.value);
+  const stockMinimo = leerEnteroNoNegativo(campoAltaStockMinimo.value, CAMPO_STOCK_MINIMO);
+  const stock = leerEnteroNoNegativo(campoAltaStock.value, CAMPO_STOCK);
 
-  marcarCampo(campoAltaNombre, Boolean(nombre.error));
-  marcarCampo(campoAltaTalle, Boolean(talle.error));
-  marcarCampo(campoAltaColor, Boolean(color.error));
-  marcarCampo(campoAltaPrecio, Boolean(precio.error));
+  // Cada campo con su resultado, en el orden del formulario
+  const revisados = [
+    [campoAltaNombre, nombre], [campoAltaCategoria, categoria], [campoAltaTalle, talle],
+    [campoAltaColor, color], [campoAltaPrecio, precio], [campoAltaSku, sku],
+    [campoAltaCodigo, codigo], [campoAltaStockMinimo, stockMinimo], [campoAltaStock, stock],
+  ];
+  for (const [campo, resultado] of revisados) {
+    marcarCampo(campo, Boolean(resultado.error));
+  }
 
-  const errores = [nombre.error, talle.error, color.error, precio.error].filter(Boolean);
+  const errores = revisados.map(([, resultado]) => resultado.error).filter(Boolean);
 
   // Mientras se prepara la foto, el botón queda desactivado (evita guardar dos veces)
   botonGuardarPrenda.disabled = true;
@@ -1004,10 +1141,15 @@ formAlta.addEventListener("submit", async (evento) => {
   const prenda = {
     id: crearIdPrenda(),
     nombre: nombre.valor,
+    categoria: categoria.valor,
     talle: talle.valor,
     color: color.valor,
     precio: precio.valor,
     foto: foto.valor, // acá queda vinculada la foto con ESTA prenda
+    sku: sku.valor, // Día 08: texto
+    codigoBarras: codigo.valor, // Día 08: texto, con sus ceros
+    stockMinimo: stockMinimo.valor,
+    stock: stock.valor,
   };
 
   // Primero se guarda; si el navegador no tiene lugar, no se agrega nada
@@ -1021,6 +1163,7 @@ formAlta.addEventListener("submit", async (evento) => {
 
   contenedorPrendas.append(crearTarjetaPrenda(prenda));
   filtrarPrendas(); // si hay una búsqueda escrita, la tarjeta nueva respeta ese filtro
+  mostrarCatalogo(); // Día 08: la variante nueva aparece también en el catálogo
 
   formAlta.reset();
   mostrarVistaPrevia(); // sin archivo: oculta la vista previa

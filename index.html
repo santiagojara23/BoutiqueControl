@@ -18,7 +18,7 @@
     <header class="encabezado">
       <p class="etiqueta"><span class="barra"></span>BoutiqueControl / Ana Lucía</p>
       <h1>Caja <span>rápida</span></h1>
-      <p class="subtitulo">Agregá las prendas que lleva la clienta y mirá el total de la compra. Si cambia de idea, corregí la cantidad o quitá la prenda. Antes de cobrar, podés aplicar un descuento a toda la compra y mostrarle a la clienta el comprobante. Buscá la prenda escribiendo su nombre, y da de alta las prendas nuevas con su foto.</p>
+      <p class="subtitulo">Agregá las prendas que lleva la clienta y mirá el total de la compra. Si cambia de idea, corregí la cantidad o quitá la prenda. Antes de cobrar, podés aplicar un descuento a toda la compra y mostrarle a la clienta el comprobante. Buscá la prenda escribiendo su nombre, y da de alta las prendas nuevas con su foto. Abajo de todo está el <a href="#catalogo">catálogo</a> con el SKU, el código de barras y el stock de cada variante.</p>
     </header>
 
     <main class="tarjeta">
@@ -80,6 +80,12 @@
           <input id="alta-nombre" type="text" maxlength="40" autocomplete="off" placeholder="Ej: Jean Wide Leg">
         </div>
 
+        <!-- Día 08: categoría (ej: Jean, Blusa) -->
+        <div class="campo">
+          <label for="alta-categoria">Categoría</label>
+          <input id="alta-categoria" type="text" maxlength="25" autocomplete="off" placeholder="Ej: Jean">
+        </div>
+
         <div class="campo-doble">
           <div class="campo">
             <label for="alta-talle">Talle</label>
@@ -96,6 +102,30 @@
           <div class="entrada-con-prefijo">
             <span class="prefijo">Gs.</span>
             <input id="alta-precio" type="text" inputmode="numeric" autocomplete="off" placeholder="Ej: 230.000">
+          </div>
+        </div>
+
+        <!-- Día 08: identificadores. type="text" (no "number") para que los ceros del principio no se pierdan -->
+        <div class="campo-doble">
+          <div class="campo">
+            <label for="alta-sku">SKU</label>
+            <input id="alta-sku" type="text" maxlength="20" autocomplete="off" placeholder="Ej: JW-40-NEG">
+          </div>
+          <div class="campo">
+            <label for="alta-codigo">Código de barras</label>
+            <input id="alta-codigo" type="text" inputmode="numeric" maxlength="14" autocomplete="off" placeholder="Ej: 0078910000083">
+          </div>
+        </div>
+
+        <!-- Día 08: stock. Enteros desde 0 (0 = no hay ninguna) -->
+        <div class="campo-doble">
+          <div class="campo">
+            <label for="alta-stock-minimo">Stock mínimo</label>
+            <input id="alta-stock-minimo" type="text" inputmode="numeric" autocomplete="off" placeholder="Ej: 2">
+          </div>
+          <div class="campo">
+            <label for="alta-stock">Stock (demo)</label>
+            <input id="alta-stock" type="text" inputmode="numeric" autocomplete="off" placeholder="Ej: 5">
           </div>
         </div>
 
@@ -197,6 +227,31 @@
 
       <!-- Este botón no sale en el papel: lo oculta la regla @media print de estilos.css -->
       <button type="button" id="imprimir" class="principal">Imprimir comprobante</button>
+    </section>
+
+    <!-- Día 08: catálogo. Una fila por variante; el <tbody> lo llena app.js desde los objetos.
+         En pantallas anchas se ve como tabla; en el celular, CSS muestra cada fila como una ficha. -->
+    <section id="catalogo" class="tarjeta catalogo" aria-labelledby="titulo-catalogo">
+      <h2 id="titulo-catalogo">Catálogo</h2>
+      <p id="catalogo-cantidad" class="catalogo-cantidad"></p>
+      <table class="tabla-catalogo">
+        <caption class="solo-lector">Variantes de prendas con sus códigos y stock</caption>
+        <thead>
+          <tr>
+            <th scope="col">Modelo</th>
+            <th scope="col">Categoría</th>
+            <th scope="col">Talle</th>
+            <th scope="col">Color</th>
+            <th scope="col" class="numero">Precio</th>
+            <th scope="col">SKU</th>
+            <th scope="col">Código de barras</th>
+            <th scope="col" class="numero">Stock mín.</th>
+            <th scope="col" class="numero">Stock (demo)</th>
+          </tr>
+        </thead>
+        <tbody id="catalogo-filas"></tbody>
+      </table>
+      <p class="catalogo-nota">El stock es de demostración: todavía no baja al vender. Las prendas cargadas antes del día 08 muestran «—» donde no tienen dato.</p>
     </section>
 
     <footer class="pie">

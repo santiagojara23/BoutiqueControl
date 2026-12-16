@@ -10,6 +10,7 @@ Clienta: Ana Lucía (boutique). Datos ficticios.
 - **Desafío 05:** descuento en caja: un porcentaje para toda la compra, con el total antes del descuento, el descuento en guaraníes y el total a pagar.
 - **Desafío 06:** comprobante interno de prueba (no fiscal) con la compra, para mostrar en el celular o imprimir.
 - **Desafío 07:** buscador de prendas mientras se escribe, y alta de prendas nuevas con foto (quedan guardadas al recargar).
+- **Desafío 08:** catálogo: una tabla con cada variante (modelo, categoría, talle, color, precio, SKU, código de barras, stock mínimo y stock de demostración).
 
 ## Cómo abrirla
 Abrí `index.html` con doble clic (Chrome, Edge o Firefox). No necesita instalar nada.
@@ -17,10 +18,10 @@ Abrí `index.html` con doble clic (Chrome, Edge o Firefox). No necesita instalar
 ## Archivos
 - `index.html`: estructura de la página (campos, botones, zona de resultado).
 - `estilos.css`: diseño visual.
-- `prendas.js`: lista de prendas ficticias de fábrica (nombre, talle, color, precio y foto).
+- `prendas.js`: lista de variantes ficticias de fábrica (id, nombre, categoría, talle, color, precio, foto, SKU, código de barras, stock mínimo y stock).
 - `fotos/`: una foto por cada prenda de fábrica (dibujos propios, sin derechos de terceros ni marcas de agua). Desde el día 07, las prendas nuevas se dan de alta desde la página (con foto) y se guardan en el navegador.
 - `app.js`: arma las tarjetas de prendas, filtra con el buscador, da de alta prendas nuevas con foto, carga el precio, valida, maneja el carrito (agregar, juntar, cambiar cantidad, quitar, total, descuento), lo muestra en pantalla, arma el comprobante y maneja los botones.
-- `evidencias/`: capturas de las pruebas del día 01. Las de cada día siguiente están en `evidencias/dia-02/`, `evidencias/dia-03/`, `evidencias/dia-04/`, `evidencias/dia-05/`, `evidencias/dia-06/` y `evidencias/dia-07/`.
+- `evidencias/`: capturas de las pruebas del día 01. Las de cada día siguiente están en `evidencias/dia-02/`, `evidencias/dia-03/`, `evidencias/dia-04/`, `evidencias/dia-05/`, `evidencias/dia-06/`, `evidencias/dia-07/` y `evidencias/dia-08/`.
 - `estudio/`: registro de estudio de cada desafío.
 
 ## Reglas
@@ -346,6 +347,92 @@ Comprobadas en el navegador (Chromium) con un script de Playwright, servido por 
 | Guardado roto | Texto inválido en localStorage | Abre igual con las 6 de fábrica; una prenda mala se descarta sola | ✅ | — |
 | Celular | 360 px con fotos | Sin desplazar de costado, una tarjeta por fila | ✅ | `11-celular-360.png` |
 | Regresión | 29 pruebas del día 06 | Iguales | ✅ | — |
+| Consola | Todas las pruebas | Sin errores de JavaScript | ✅ | — |
+
+## Desafío 08: diseño del catálogo
+
+### El pedido
+Partiendo de la caja del día 07, armar un **catálogo** con al menos 5 variantes ficticias. De cada una se ve: modelo, categoría, talle, color, precio en guaraníes, **SKU** único, **código de barras**, **stock mínimo** y **stock de demostración**. Cada variante tiene un **id estable**, los códigos **conservan los ceros del principio** y el stock es un **entero no negativo**. Todavía no hay movimientos de stock ni base de datos.
+
+### Cómo se usa
+- **Ver el catálogo:** abajo de todo de la página (o con el enlace «catálogo» del encabezado). Arriba dice cuántas variantes hay. En la computadora es una tabla; en el celular, cada variante es una ficha con el título de cada dato al lado.
+- **Caja:** cada tarjeta de la lista ahora muestra también su SKU (ej: `SKU JM-38-NEG`). Todo lo demás (buscar, vender, descuento, comprobante) sigue igual.
+- **Nueva prenda:** el alta pide además categoría, SKU, código de barras, stock mínimo y stock. Al guardar, la variante aparece en la lista de la caja **y** en el catálogo.
+
+### Las 7 variantes de fábrica
+| id (interno) | Modelo | Talle | Color | SKU | Código de barras | Stock mín. | Stock |
+|---|---|---|---|---|---|---|---|
+| `recto-38-azul-claro` | Jean Recto | 38 | Azul claro | JR-38-AZC | 0078910000014 | 2 | 4 |
+| `recto-42-azul-oscuro` | Jean Recto | 42 | Azul oscuro | JR-42-AZO | 0078910000021 | 2 | 1 |
+| `mom-36-celeste` | Jean Mom | 36 | Celeste | JM-36-CEL | 0078910000038 | 2 | 3 |
+| `mom-36-negro` | Jean Mom | 36 | Negro | JM-36-NEG | 0078910000045 | 2 | 5 |
+| `mom-38-negro` | Jean Mom | 38 | Negro | JM-38-NEG | 0078910000052 | 2 | 0 |
+| `skinny-40-azul` | Jean Skinny | 40 | Azul clásico | JS-40-AZU | 0078910000069 | 3 | 6 |
+| `skinny-44-gris` | Jean Skinny | 44 | Gris | JS-44-GRI | 0078910000076 | 1 | 2 |
+
+Todos los códigos son ficticios. `mom-38-negro` es nueva: es el mismo Jean Mom Negro que `mom-36-negro`, pero en talle 38.
+
+### Cómo distingue Ana dos variantes (y por qué el nombre no alcanza)
+«Jean Mom» aparece en **tres** filas, y «Jean Mom Negro» en **dos**: el 36 y el 38 tienen el mismo nombre, el mismo color, la misma foto y el mismo precio. Si Ana busca por nombre, no sabe cuál vendió ni de cuál le queda stock (del 36 quedan 5, del 38 ninguno). Lo que las separa es el **talle**, y con él el **SKU** (`JM-36-NEG` / `JM-38-NEG`) y el **código de barras** (`…045` / `…052`). Por eso el SKU se ve en la tarjeta de la caja y el comprobante sigue mostrando el talle en cada renglón.
+
+### Para qué sirve cada identificador
+| Dato | Quién lo usa | Ejemplo | Por qué es distinto de los otros |
+|---|---|---|---|
+| **id** | El programa | `mom-38-negro` | Es la clave interna: el radio de la tarjeta y la fila del catálogo (`data-id`) guardan el id, y con él se busca el objeto. **No cambia nunca**, aunque cambie el precio, el nombre o el SKU. Ana no lo ve. |
+| **SKU** | Ana y el personal | `JM-38-NEG` | Código interno de la boutique, corto y **legible**: se entiende modelo, talle y color. Es único. |
+| **Código de barras** | El lector de códigos (y el proveedor) | `0078910000052` | Número de la etiqueta, para escanear. No lo inventa Ana: viene impreso en la prenda. Es único y **se guarda como texto**: como número, `0078910000052` pasaría a ser `78910000052`. |
+
+### Reglas
+- **SKU:** obligatorio, letras sin tilde, números y guiones; se guarda en **mayúsculas** («jw-40-neg» queda «JW-40-NEG»). No se puede repetir (tampoco cambiando mayúsculas).
+- **Código de barras:** obligatorio, **solo dígitos, entre 8 y 14** (los largos de los códigos de barras de comercio). Se guarda como texto, con sus ceros. No se puede repetir.
+- **Stock mínimo y stock:** enteros **desde 0** (0 = agotada). No se aceptan negativos, decimales ni letras.
+- **Categoría:** obligatoria (ej: Jean, Blusa).
+- El stock es **de demostración**: todavía no baja al vender (eso son los movimientos, más adelante).
+- El catálogo no sale al imprimir el comprobante.
+
+### Decisiones para confirmar con Ana en la demostración
+- **Formato del SKU:** propuse `MODELO-TALLE-COLOR` (ej: `JM-38-NEG`). Preguntarle si ya usa algún código en sus etiquetas o cuadernos.
+- **Código de barras:** usé códigos ficticios de 13 dígitos. Si sus prendas vienen con código del proveedor, se carga ese; si no tienen, hay que decidir quién los genera.
+- **Prendas cargadas el día 07** (antes de que existieran estos datos): no se pierden. Se muestran con «Sin categoría», «—» en SKU y código, y stock 0. No hay forma de completarlas todavía (no hay botón de editar, igual que el día 07).
+- **Stock por debajo del mínimo:** el catálogo solo muestra los números; todavía no avisa. Se puede marcar en otro desafío.
+- **SKU en la caja:** lo agregué en chico en cada tarjeta para que Ana no confunda el 36 con el 38 al cobrar. Preguntarle si le sirve o le estorba.
+
+### Cómo funciona por dentro
+- **Datos (`prendas.js`):** cada variante es un objeto con `{ id, nombre, categoria, talle, color, precio, foto, sku, codigoBarras, stockMinimo, stock }`. `sku` y `codigoBarras` van **entre comillas** (texto); `precio`, `stockMinimo` y `stock` son números.
+- **HTML (`index.html`):** `<section id="catalogo">` con una `<table>`: el `<thead>` tiene los 9 títulos (`<th scope="col">`) y el `<tbody id="catalogo-filas">` empieza vacío.
+- **JavaScript (`app.js`), del objeto a la tabla:**
+  1. `mostrarCatalogo()` vacía el `<tbody>` y recorre `todasLasPrendas()` (las de fábrica + las dadas de alta).
+  2. Para cada variante llama a `crearFilaCatalogo(prenda)`, que crea un `<tr>` con `data-id` = id, un `<th scope="row">` con el modelo y un `<td>` por cada dato. Cada `<td>` lleva `data-titulo` con el nombre de su columna.
+  3. Los textos se ponen con **`textContent`**: el código queda tal cual (con sus ceros) y un texto con `<` se ve como texto. El precio pasa por `formatoGuaranies`. Si el SKU es `null`, `??` muestra «—».
+  4. Se llama al abrir la página y después de cada alta.
+- **Validación del alta:** `leerSku()` y `leerCodigoBarras()` usan expresiones regulares (`/^[A-Z0-9][A-Z0-9-]*$/` y `/^\d{8,14}$/`) y `todasLasPrendas().some(...)` para no repetir. `leerEnteroNoNegativo()` acepta el `0` y para lo demás usa el mismo `leerEnteroPositivo()` del precio.
+- **Prendas viejas:** `esPrendaValida()` acepta que falten los datos nuevos, pero si están deben servir (un stock negativo guardado se descarta). `completarDatosCatalogo()` les pone los valores por defecto sin pisar lo que ya tienen (`{ ...valores, ...prenda }`).
+- **CSS (`estilos.css`):** `border-collapse`, números alineados a la derecha (`.numero`), SKU y código en letra de **ancho fijo** y sin cortar (`.codigo`, `white-space: nowrap`). El catálogo es más ancho que la caja (hasta 1000 px). En pantallas de hasta 760 px, `@media` cambia la tabla a `display: block`: cada `<tr>` es una ficha, el `<thead>` se oculta (pero lo sigue leyendo un lector de pantalla) y `td::before { content: attr(data-titulo); }` escribe el título al lado de cada dato. El HTML es el mismo: solo cambia cómo se ve.
+
+### Pruebas del día 08
+Comprobadas en Chromium con un script de Playwright, servido por `http://`: **43 comprobaciones, todas correctas**. Además se repitieron las 54 pruebas del día 07 (ajustadas a 7 variantes de fábrica y a los campos nuevos del alta) y las 29 del día 06: todas siguen bien.
+
+| Caso | Acción | Resultado esperado | Resultado obtenido | Captura |
+|---|---|---|---|---|
+| Catálogo | Abrir la página | 7 variantes, 9 columnas, ningún dato vacío, precios en Gs., SKU y códigos únicos, cada fila con su `data-id` | ✅ | `01-catalogo-escritorio.png` |
+| Código con 0 | Mirar Jean Recto 38 | Se ve `0078910000014` (13 dígitos); en `prendas.js` es texto. Como número sería `78910000014` | ✅ | `01-catalogo-escritorio.png` |
+| Stock | Mirar Jean Mom 38 | Stock `0` (agotada); todos los stocks son enteros desde 0 | ✅ | — |
+| Dos talles del mismo modelo | Jean Mom Negro 36 y 38 | Mismo modelo y color; distinto talle, SKU (`JM-36-NEG` / `JM-38-NEG`) y código | ✅ | `02-dos-talles-mismo-modelo.png` (marco amarillo agregado solo para la captura) |
+| Caja con SKU | Buscar «negro» | Aparecen las dos y se distinguen por talle y SKU | ✅ | `03-caja-dos-talles-con-sku.png` |
+| Venta de las dos | Mom 36 × 1 + Mom 38 × 2, 10 % | 660.000 − 66.000 = Gs. 594.000; comprobante con dos renglones (Talle 36 y Talle 38) | ✅ | `04-venta-dos-talles.png` |
+| SKU repetido | «jm-36-neg» | «Ya hay una prenda con el SKU JM-36-NEG» | ✅ | — |
+| SKU inválido | «JW 40 NEG» | «solo puede tener letras…» | ✅ | — |
+| Código inválido | `00789100000AB` · `12345` · `0078910000014` (repetido) | «solo números» · «entre 8 y 14» · «Ya hay una prenda con el código…» | ✅ | — |
+| Stock inválido | Stock `-1` · mínimo `1,5` | «no puede ser negativo» · «debe ser un número entero» | ✅ | — |
+| Faltan datos | Sin categoría ni mínimo | Esos dos campos en rojo; no se guarda nada; siguen 7 filas | ✅ | `05-alta-errores.png` |
+| Alta correcta | Jean Wide Leg, SKU «jw-40-neg», código `0078910000083`, stock 0 | 8 variantes; SKU `JW-40-NEG`; código con sus ceros (texto en localStorage); stock 0 (número); id `nueva-…` | ✅ | `06-catalogo-con-prenda-nueva.png` |
+| Recargar | Recargar la página | Mismo catálogo; el código nuevo sigue sin poder repetirse | ✅ | — |
+| Texto con HTML | Categoría `<b>Blusa</b>` | Se ve como texto | ✅ | — |
+| Prenda del día 07 | Guardada sin los datos nuevos | Aparece con «Sin categoría», «—» y stock 0; una guardada con stock negativo se descarta | ✅ | `07-prenda-del-dia-07.png` |
+| Celular | 360 px | Cada variante es una ficha con títulos; sin desplazar de costado | ✅ | `08-catalogo-celular-360.png` |
+| Impresión | Vista de impresión | El catálogo no sale | ✅ | — |
+| Enlace | Tocar «catálogo» en el encabezado | Baja hasta la tabla | ✅ | — |
+| Regresión | 54 pruebas del día 07 + 29 del día 06 | Todas bien | ✅ | — |
 | Consola | Todas las pruebas | Sin errores de JavaScript | ✅ | — |
 
 ## Pruebas realizadas (día 01)
