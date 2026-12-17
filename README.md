@@ -11,17 +11,20 @@ Clienta: Ana Lucía (boutique). Datos ficticios.
 - **Desafío 06:** comprobante interno de prueba (no fiscal) con la compra, para mostrar en el celular o imprimir.
 - **Desafío 07:** buscador de prendas mientras se escribe, y alta de prendas nuevas con foto (quedan guardadas al recargar).
 - **Desafío 08:** catálogo: una tabla con cada variante (modelo, categoría, talle, color, precio, SKU, código de barras, stock mínimo y stock de demostración).
+- **Desafío 09:** ventas en la nube (Supabase): un solo stock para la computadora y el celular, que se actualiza solo; historial de ventas; app instalable desde Chrome y versiones nuevas sin reinstalar.
 
 ## Cómo abrirla
-Abrí `index.html` con doble clic (Chrome, Edge o Firefox). No necesita instalar nada.
+Desde el día 09 la caja se usa desde su dirección en internet (Cloudflare Pages) y pide iniciar sesión. Se puede instalar como app desde Chrome (ver «Desafío 09»).
+Para probarla en la computadora sin publicar: `python3 -m http.server 8765` en esta carpeta y abrir `http://localhost:8765` (con doble clic en `index.html` no funciona el inicio de sesión ni la instalación).
 
 ## Archivos
 - `index.html`: estructura de la página (campos, botones, zona de resultado).
 - `estilos.css`: diseño visual.
-- `prendas.js`: lista de variantes ficticias de fábrica (id, nombre, categoría, talle, color, precio, foto, SKU, código de barras, stock mínimo y stock).
-- `fotos/`: una foto por cada prenda de fábrica (dibujos propios, sin derechos de terceros ni marcas de agua). Desde el día 07, las prendas nuevas se dan de alta desde la página (con foto) y se guardan en el navegador.
+- `supabase/esquema.sql`: la base en la nube (día 09): tablas, las 7 variantes de fábrica, permisos y la venta todo-o-nada. Reemplaza a `prendas.js`.
+- `nube.js`, `version.js`, `sw.js`, `manifest.webmanifest`, `_headers`, `iconos/` y `vendor/`: conexión con la nube, versión, instalación como app y publicación (ver «Desafío 09»).
+- `fotos/`: una foto por cada prenda de fábrica (dibujos propios, sin derechos de terceros ni marcas de agua). Desde el día 09, las prendas nuevas se dan de alta desde la página y se guardan en la nube.
 - `app.js`: arma las tarjetas de prendas, filtra con el buscador, da de alta prendas nuevas con foto, carga el precio, valida, maneja el carrito (agregar, juntar, cambiar cantidad, quitar, total, descuento), lo muestra en pantalla, arma el comprobante y maneja los botones.
-- `evidencias/`: capturas de las pruebas del día 01. Las de cada día siguiente están en `evidencias/dia-02/`, `evidencias/dia-03/`, `evidencias/dia-04/`, `evidencias/dia-05/`, `evidencias/dia-06/`, `evidencias/dia-07/` y `evidencias/dia-08/`.
+- `evidencias/`: capturas de las pruebas del día 01. Las de cada día siguiente están en `evidencias/dia-02/`, `evidencias/dia-03/`, `evidencias/dia-04/`, `evidencias/dia-05/`, `evidencias/dia-06/`, `evidencias/dia-07/`, `evidencias/dia-08/` y `evidencias/dia-09/`.
 - `estudio/`: registro de estudio de cada desafío.
 
 ## Reglas
@@ -433,6 +436,96 @@ Comprobadas en Chromium con un script de Playwright, servido por `http://`: **43
 | Impresión | Vista de impresión | El catálogo no sale | ✅ | — |
 | Enlace | Tocar «catálogo» en el encabezado | Baja hasta la tabla | ✅ | — |
 | Regresión | 54 pruebas del día 07 + 29 del día 06 | Todas bien | ✅ | — |
+| Consola | Todas las pruebas | Sin errores de JavaScript | ✅ | — |
+
+## Desafío 09: ventas en la nube y app en el celular
+
+### El pedido
+Ana quiere usar la caja en la computadora y en el celular a la vez, con un solo stock: lo que se vende en un equipo tiene que verse en el otro sin recargar. Además quiere instalar la caja en el celular como una app y recibir las versiones nuevas sin reinstalar ni perder datos.
+
+### Cómo se usa
+1. Abrir la dirección de la app (Cloudflare Pages, con HTTPS) e iniciar sesión con el usuario de prueba. La contraseña se le pasa a Ana por mensaje aparte: no está en el repositorio ni en el video.
+2. Elegir prendas como siempre y tocar **Confirmar venta**. La nube responde «Venta N° X confirmada» y el stock baja en todos los equipos abiertos.
+3. **Nueva compra** deja la caja lista para la próxima clienta. Una venta confirmada ya no se puede cambiar.
+4. **Instalar en el celular (Android, Chrome):** abrir la dirección → menú ⋮ → **Agregar a la pantalla principal** → **Instalar**. Aparece el ícono «BoutiqueControl»; se abre desde ahí, sin barra del navegador. En la computadora: el ícono de instalar en la barra de direcciones de Chrome.
+5. **Versión nueva:** cuando se publica, al abrir la app aparece «Hay una versión nueva del programa» → **Actualizar**. La versión se ve al pie de la página («Versión 9.0.0»).
+
+### Dos clases de cambios
+| Qué cambia | Ejemplo | Cómo le llega a Ana |
+|---|---|---|
+| **Datos** (stock, ventas, prendas) | Se vendieron 2 en la PC | Solo, en menos de un segundo, en todos los equipos con la app abierta. No hay que tocar nada. |
+| **Programa** (pantallas, botones, reglas) | Pasar de la versión 9.0.0 a la 9.0.1 | Se publica en la misma dirección. Al abrir la app aparece el aviso y Ana toca **Actualizar**. No se reinstala nada y no se pierden ventas, porque las ventas no están en el celular: están en la nube. |
+
+### Qué pasa cuando Ana confirma una venta
+1. La caja arma la venta (prendas, cantidades, precios y descuento) y le pone un **número de operación único**.
+2. La envía a la nube (Supabase). La nube revisa que la sesión tenga permiso.
+3. En **un solo paso** (una transacción), por cada variante: «si hay stock suficiente, restá». Si falta stock de **una** variante, se deshace **todo**: no hay venta a medias ni stock descontado a medias.
+4. Si todo alcanzó, guarda la venta con su número y responde «Venta N° X confirmada».
+5. La nube avisa por **tiempo real** a los otros equipos que cambió el stock y que hay una venta nueva. Esos equipos vuelven a leer los datos y actualizan la pantalla (en la prueba tardó menos de medio segundo).
+
+**Si falta stock:** la venta no se registra, el carrito queda igual y el mensaje dice cuánto queda (ej: «No alcanza el stock de Jean Mom · Talle 36 · Negro (SKU JM-36-NEG): pediste 4, queda 3.»).
+**Si no hay internet:** la caja no confirma. Si se cortó justo al enviar, avisa «la venta NO está confirmada»: al volver internet se toca **Confirmar venta** de nuevo y, como lleva el mismo número de operación, no se cobra dos veces.
+**Doble clic o dos cajas por la última unidad:** la nube atiende una por vez esa variante; la segunda recibe «No alcanza el stock». El stock nunca queda negativo.
+
+### Decisiones para confirmar con Ana
+- **Ventas anteriores:** hasta el día 08 las ventas no se guardaban en ningún lado (el carrito se borraba al recargar). No había historial que importar, así que el historial empieza vacío en la nube. Las prendas dadas de alta en el navegador (días 07 y 08) eran de prueba y no se pasan; en la nube están las 7 variantes con su ID, SKU, código de barras (con sus ceros), precio y stock.
+- **Quién puede usarla:** solo usuarios creados por el dueño en Supabase (no se puede crear una cuenta desde la página). Sin sesión no se puede leer ni vender. Con sesión, el stock **solo** baja vendiendo: no se puede cambiar a mano desde la app.
+- **Precio de cada renglón:** lo envía la caja, porque Ana puede cambiar el precio al cobrar (día 02). La nube revisa que sea mayor a cero.
+- **Prenda nueva:** se da de alta desde la página y aparece sola en los otros equipos.
+- **Volver a empezar la demostración:** desde el SQL Editor de Supabase, `select public.reiniciar_demo();` (la app no tiene permiso para hacerlo).
+
+### Cómo funciona por dentro
+- `supabase/esquema.sql`: tablas `prendas`, `ventas` y `venta_renglones`, las 7 variantes, permisos (RLS) y la función `registrar_venta`, que hace la venta todo-o-nada.
+- `nube.js`: la conexión con Supabase (iniciar sesión, leer, vender, dar de alta y escuchar cambios). La «clave pública» que aparece ahí está hecha para ir en la página: sola no deja hacer nada, porque los permisos se revisan en la base con la sesión de cada usuario. La clave secreta y la contraseña de la base **no** están en el código.
+- `version.js`: el número de versión. `sw.js` (service worker): guarda la app en el equipo para abrirla rápido y detecta las versiones nuevas. `manifest.webmanifest` e `iconos/`: lo que Chrome necesita para instalarla.
+- `_headers`: le dice a Cloudflare que no guarde en caché `sw.js` ni `version.js`, para que la versión nueva se note enseguida.
+- `vendor/supabase.js`: la librería oficial de Supabase (licencia MIT, en `vendor/supabase-LICENSE.txt`), guardada en el repositorio para no depender de otro sitio.
+
+### Publicar una versión nueva
+1. Cambiar el número en `version.js` (ej: `9.0.0` → `9.0.1`) junto con el cambio del programa.
+2. Commit y push a la rama `dia-09`. Cloudflare Pages publica solo, en la misma dirección.
+3. En el celular, al abrir la app aparece **Actualizar**. Las ventas y el stock siguen iguales.
+
+### Comparación de bases de datos en la nube
+Planes gratis revisados en las páginas oficiales de precios el 17/12/2026. No se contrató nada pago.
+
+| Base | Tipo | Cómo se conectaría BoutiqueControl | Plan gratis (página oficial) | Ventaja o dificultad |
+|---|---|---|---|---|
+| **Supabase** ✔ | PostgreSQL (SQL) | Directo desde la página con su librería: inicio de sesión, lectura, función de venta y tiempo real | 500 MB de base, 50.000 usuarios activos por mes, 2 millones de mensajes de tiempo real; el proyecto se pausa tras 1 semana sin uso; máximo 2 proyectos ([supabase.com/pricing](https://supabase.com/pricing)) | Trae todo lo que pide el desafío (base, usuarios, permisos y tiempo real) sin programar un servidor |
+| Neon | PostgreSQL (SQL) | Con su API de datos y su sistema de usuarios, o con un servidor propio (ej: un Worker) | 100 horas de cómputo por proyecto, 1 GB por proyecto; se apaga a los 5 min sin uso; tiempo real en beta ([neon.com/pricing](https://neon.com/pricing)) | Muy buena base Postgres; el tiempo real todavía está en prueba |
+| Aiven | PostgreSQL (SQL) | Solo con un servidor propio que guarde la contraseña de la base | 1 GB de disco, 1 GB de RAM, 1 CPU, sin tarjeta; los servicios sin uso se detienen ([aiven.io](https://aiven.io/free-postgresql-database)) | Base dedicada, pero sin usuarios ni tiempo real: habría que programarlos |
+| Prisma Postgres | PostgreSQL (SQL) | Desde un servidor con Prisma (no desde la página) | 200.000 operaciones por mes, sin tarjeta ([prisma.io/pricing](https://www.prisma.io/pricing)) | Cómodo si se programa con Prisma; agrega un servidor que hoy no tenemos |
+| CockroachDB | SQL distribuido (compatible con PostgreSQL) | Desde un servidor propio | **No tiene plan gratis permanente:** prueba de 30 días con USD 400 de crédito; después se pausa ([cockroachlabs.com/pricing](https://www.cockroachlabs.com/pricing/)) | Pensada para empresas grandes; se descarta para no pagar |
+| TiDB Cloud | SQL distribuido (compatible con MySQL) | Desde un servidor o su API de datos | Starter: 25 GiB y 250 millones de unidades de pedido por mes, por organización ([pingcap.com](https://www.pingcap.com/tidb-cloud-pricing/)) | Mucho espacio gratis; sin usuarios ni tiempo real incluidos |
+| Turso | SQLite en la nube (libSQL) | Desde un servidor o Worker con un token (el token no puede ir en la página) | 100 bases, 5 GB, 500 millones de filas leídas y 10 millones escritas por mes ([turso.tech/pricing](https://turso.tech/pricing)) | Rápida y liviana; sin tiempo real ni usuarios |
+| Cloudflare D1 | SQLite (SQL) | Desde un Worker de Cloudflare (la misma empresa que publica la página) | 5 millones de filas leídas y 100.000 escritas por día, 500 MB por base, 10 bases ([developers.cloudflare.com](https://developers.cloudflare.com/d1/platform/pricing/)) | Todo en Cloudflare; pero hay que programar el Worker, los usuarios y el aviso en tiempo real |
+| Firebase Firestore | Documentos (NoSQL) | Directo desde la página con su librería; avisa cambios en tiempo real | 1 GiB, 50.000 lecturas y 20.000 escrituras por día, sin tarjeta ([firebase.google.com/pricing](https://firebase.google.com/pricing)) | Tiempo real muy bueno; pero no es SQL: los códigos únicos y las ventas todo-o-nada se arman distinto |
+| MongoDB Atlas | Documentos (NoSQL) | Desde un servidor propio | Free: 512 MB, gratis para siempre ([mongodb.com/pricing](https://www.mongodb.com/pricing)) | Flexible; sin usuarios para la página y con poco espacio |
+
+**Por qué Supabase:** es la única de la lista que da, en el plan gratis y sin programar un servidor, las cuatro cosas que pide Ana: una base SQL con códigos únicos y ventas todo-o-nada, inicio de sesión, permisos por usuario y aviso en tiempo real a los otros equipos. Firestore era la otra opción con tiempo real, pero no es SQL y el control de stock queda más difícil de explicar y probar. **Cuidado:** en el plan gratis el proyecto se pausa si pasa una semana sin uso; se reactiva desde el panel de Supabase.
+
+### Pruebas del día 09
+Contra la base real, con dos equipos a la vez (PC 1100 px y celular Pixel 7), con Playwright.
+
+| Caso | Qué se hizo | Resultado esperado | ¿Bien? | Captura |
+|---|---|---|---|---|
+| Acceso | Entrar sin sesión / contraseña mal / contraseña bien | Solo se ve el acceso / «Email o contraseña incorrectos.» / se ve la caja | ✅ | — |
+| Datos de la nube | Leer el catálogo | 7 variantes; `0078910000014` con sus ceros; SKU y precios bien | ✅ | — |
+| Vender 2 de 5 | PC: Jean Mom Negro 36 × 2 → Confirmar | PC: «Venta N° 1 confirmada»; celular: stock 5 → 3 **sin recargar** (376 ms), venta en el historial, tarjeta «Quedan 3» | ✅ | `01-celular-stock-3-sin-recargar.jpg` |
+| Venta confirmada | Agregar otra prenda después de confirmar | No deja: «ya está confirmada» | ✅ | — |
+| Venta de 4 | Skinny Gris × 1 + Mom Negro × 4 (quedan 3) | «No alcanza… pediste 4, queda 3»; **ningún** stock cambia; no se crea venta; el carrito queda igual | ✅ | `02-pc-no-alcanza-stock.png` |
+| Doble clic | Doble clic en Confirmar | Una sola venta; el stock baja 1 vez | ✅ | — |
+| Mismo envío dos veces a la vez | Misma operación enviada 2 veces en paralelo | Mismo número de venta, la segunda marcada «repetida»; el stock baja 1 vez | ✅ | — |
+| Última unidad | PC y celular confirman a la vez el Recto 42 (stock 1) | Una vende, la otra «No alcanza»; stock 0, nunca negativo | ✅ | `03-ultima-unidad-la-otra-caja.png` |
+| Sin internet | Confirmar sin conexión | «Sin conexión: la venta NO se registró»; nada cambia | ✅ | `04-sin-internet-no-confirma.png` |
+| Corte al enviar | Se corta justo al confirmar, después se reintenta | «la venta NO está confirmada»; al reintentar se confirma una sola vez | ✅ | — |
+| Sin permiso | Sin sesión: leer, vender y cambiar stock. Con sesión: cambiar stock a mano | Todo rechazado (error 42501); el stock no cambia | ✅ | — |
+| Alta | Prenda nueva en la PC | Aparece sola en el celular; el mismo SKU otra vez se rechaza | ✅ | — |
+| Salir | Tocar «Salir» y recargar | Vuelve a pedir sesión | ✅ | — |
+| Instalable | Manifest, service worker y revisión de Chrome | Chrome no encuentra impedimentos para instalarla | ✅ | — |
+| Sin internet al abrir | Abrir la app sin conexión | Abre igual (desde el equipo) | ✅ | — |
+| Versión nueva | Instalada la 9.0.0 → se publica la 9.0.1 | Aviso «Hay una versión nueva» → Actualizar → «Versión 9.0.1», misma sesión, mismo stock y mismo historial | ✅ | `05-version-9.0.0.png`, `06-aviso-version-nueva.png`, `07-version-9.0.1.png` |
+| Código clave | Las líneas que hacen la venta segura | — | — | `08-lineas-clave-del-codigo.png` |
 | Consola | Todas las pruebas | Sin errores de JavaScript | ✅ | — |
 
 ## Pruebas realizadas (día 01)

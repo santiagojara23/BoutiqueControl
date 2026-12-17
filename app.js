@@ -7,6 +7,8 @@
 // Día 06: comprobante interno (no fiscal) para ver en el celular o imprimir.
 // Día 07: buscador de prendas mientras se escribe, y alta de prendas nuevas con foto.
 // Día 08: catálogo con SKU, código de barras y stock de cada variante.
+// Día 09: las prendas, el stock y las ventas están en una base en la nube (Supabase, ver nube.js).
+//   La venta se confirma en la nube (todo o nada) y los cambios se ven en todos los equipos sin recargar.
 
 // Referencias a los elementos de la página
 const formulario = document.getElementById("formulario");
@@ -59,6 +61,26 @@ const campoAltaStockMinimo = document.getElementById("alta-stock-minimo");
 const campoAltaStock = document.getElementById("alta-stock");
 const filasCatalogo = document.getElementById("catalogo-filas");
 const textoCantidadCatalogo = document.getElementById("catalogo-cantidad");
+// Día 09: sesión, venta en la nube, historial y versión
+const seccionAcceso = document.getElementById("acceso");
+const formAcceso = document.getElementById("form-acceso");
+const campoAccesoEmail = document.getElementById("acceso-email");
+const campoAccesoClave = document.getElementById("acceso-clave");
+const botonEntrar = document.getElementById("entrar");
+const mensajeAcceso = document.getElementById("mensaje-acceso");
+const contenedorApp = document.getElementById("app");
+const barraSesion = document.getElementById("barra-sesion");
+const textoEstadoConexion = document.getElementById("estado-conexion");
+const textoUsuario = document.getElementById("usuario-sesion");
+const botonSalir = document.getElementById("salir");
+const botonConfirmarVenta = document.getElementById("confirmar-venta");
+const estadoVenta = document.getElementById("estado-venta");
+const textoNumeroComprobante = document.getElementById("comprobante-numero");
+const listaHistorial = document.getElementById("historial-ventas");
+const textoCantidadHistorial = document.getElementById("historial-cantidad");
+const avisoVersion = document.getElementById("aviso-version");
+const botonActualizarVersion = document.getElementById("actualizar-version");
+const textoVersion = document.getElementById("version-app");
 
 // Formateador de moneda paraguaya: 450000 -> "Gs. 450.000"
 const formatoGuaranies = new Intl.NumberFormat("es-PY", {
@@ -154,70 +176,16 @@ function describirPrenda(prenda) {
   return `${prenda.nombre} · Talle ${prenda.talle} · ${prenda.color}`;
 }
 
-// ===== Prendas dadas de alta por Ana (Día 07) =====
+// ===== Prendas de la base en la nube (Día 09) =====
 
-// Nombre del "cajón" del navegador donde se guardan las prendas nuevas
-const CLAVE_PRENDAS_NUEVAS = "boutiquecontrol.prendasNuevas";
+// Hasta el día 08 las prendas venían de prendas.js y del navegador (localStorage).
+// Ahora vienen de la nube: es la MISMA lista en la computadora y en el celular.
+// La llena cargarDatos() al iniciar sesión y cada vez que la nube avisa un cambio.
+let prendasNube = [];
 
-// Revisa que un objeto leído del navegador tenga la forma de una prenda.
-// Si alguien tocó lo guardado a mano, lo que no sirve se descarta en vez de romper la página.
-function esPrendaValida(p) {
-  return (
-    p !== null &&
-    typeof p === "object" &&
-    typeof p.id === "string" &&
-    typeof p.nombre === "string" &&
-    typeof p.talle === "string" &&
-    typeof p.color === "string" &&
-    Number.isSafeInteger(p.precio) &&
-    p.precio > 0 &&
-    // foto: null (sin foto) o una imagen guardada como texto "data:image/..."
-    (p.foto === null || (typeof p.foto === "string" && p.foto.startsWith("data:image/"))) &&
-    // Día 08: los datos nuevos pueden faltar (prendas guardadas el día 07), pero si están deben servir
-    (p.categoria === undefined || typeof p.categoria === "string") &&
-    (p.sku === undefined || p.sku === null || typeof p.sku === "string") &&
-    (p.codigoBarras === undefined || p.codigoBarras === null || typeof p.codigoBarras === "string") &&
-    (p.stockMinimo === undefined || (Number.isSafeInteger(p.stockMinimo) && p.stockMinimo >= 0)) &&
-    (p.stock === undefined || (Number.isSafeInteger(p.stock) && p.stock >= 0))
-  );
-}
-
-// Día 08: completa los datos que faltan en las prendas guardadas el día 07
-// (no tenían categoría, SKU, código ni stock). Lo que la prenda ya tiene, se respeta.
-function completarDatosCatalogo(p) {
-  return { categoria: "Sin categoría", sku: null, codigoBarras: null, stockMinimo: 0, stock: 0, ...p };
-}
-
-// Lee las prendas guardadas. localStorage solo guarda texto,
-// por eso se guardan con JSON.stringify y acá se vuelven objetos con JSON.parse.
-function leerPrendasNuevas() {
-  try {
-    const texto = localStorage.getItem(CLAVE_PRENDAS_NUEVAS);
-    if (texto === null) return []; // todavía no se dio de alta ninguna
-    const lista = JSON.parse(texto);
-    return Array.isArray(lista) ? lista.filter(esPrendaValida).map(completarDatosCatalogo) : [];
-  } catch {
-    return []; // texto roto o navegador sin permiso: se sigue con las prendas de fábrica
-  }
-}
-
-// Guarda la lista completa de prendas nuevas. Devuelve true si se pudo.
-// Puede fallar si se llena el espacio del navegador (unos 5 MB, por eso las fotos se achican).
-function guardarPrendasNuevas(lista) {
-  try {
-    localStorage.setItem(CLAVE_PRENDAS_NUEVAS, JSON.stringify(lista));
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-// Las prendas nuevas, leídas al abrir la página
-let prendasNuevas = leerPrendasNuevas();
-
-// Todas las prendas que se pueden vender: las de prendas.js y las dadas de alta
+// Todas las prendas que se pueden vender
 function todasLasPrendas() {
-  return [...PRENDAS, ...prendasNuevas];
+  return prendasNube;
 }
 
 // Busca la prenda que está marcada en la lista (o null si no hay ninguna).
@@ -278,14 +246,29 @@ function crearTarjetaPrenda(prenda) {
     sku.textContent = `SKU ${prenda.sku}`;
     tarjeta.append(sku);
   }
+
+  // Día 09: el stock que hay ahora en la nube (baja con cada venta, en todos los equipos)
+  const stock = document.createElement("span");
+  stock.className = prenda.stock === 0 ? "prenda-stock agotada" : "prenda-stock";
+  stock.textContent = prenda.stock === 0 ? "Sin stock" : `Quedan ${prenda.stock}`;
+  tarjeta.append(stock);
   return tarjeta;
 }
 
 // Arma una tarjeta por cada prenda (las de fábrica y las dadas de alta)
+// Día 09: se vuelve a llamar cada vez que llegan datos nuevos de la nube.
+// Se acuerda de cuál estaba elegida y respeta lo escrito en el buscador.
 function crearTarjetasPrendas() {
+  const elegida = formulario.querySelector('input[name="prenda"]:checked')?.value;
+  contenedorPrendas.innerHTML = "";
   for (const prenda of todasLasPrendas()) {
     contenedorPrendas.append(crearTarjetaPrenda(prenda));
   }
+  if (elegida) {
+    const opcion = contenedorPrendas.querySelector(`input[value="${CSS.escape(elegida)}"]`);
+    if (opcion) opcion.checked = true;
+  }
+  filtrarPrendas();
 }
 
 // Al elegir una prenda: carga su precio, muestra cuál se eligió y oculta el nombre a mano
@@ -306,8 +289,6 @@ contenedorPrendas.addEventListener("change", () => {
   marcarCampo(campoPrecio, false);
 });
 
-crearTarjetasPrendas();
-
 // ===== Catálogo (Día 08) =====
 
 // Arma la fila de UNA variante. Cada dato del objeto va a una celda.
@@ -325,7 +306,7 @@ function crearFilaCatalogo(prenda) {
     ["SKU", prenda.sku ?? "—", "codigo"],                     // ?? : si es null, muestra «—»
     ["Código de barras", prenda.codigoBarras ?? "—", "codigo"],
     ["Stock mín.", String(prenda.stockMinimo), "numero"],
-    ["Stock (demo)", String(prenda.stock), "numero"],
+    ["Stock", String(prenda.stock), "numero"],
   ];
 
   // La primera celda es el modelo: un <th scope="row"> porque es el título de la fila
@@ -353,8 +334,6 @@ function mostrarCatalogo() {
   }
   textoCantidadCatalogo.textContent = `${prendas.length} variantes`;
 }
-
-mostrarCatalogo();
 
 // ===== Buscador (Día 07) =====
 
@@ -419,7 +398,8 @@ campoBuscar.addEventListener("keydown", (evento) => {
 // ===== Carrito =====
 
 // El carrito es un array (lista) de renglones. Cada renglón es un objeto:
-// { id, clave, nombre, precio, cantidad, precioLista }
+// { id, clave, prendaId, nombre, precio, cantidad, precioLista }
+// - prendaId (Día 09): el id de la variante, para que la nube baje SU stock (null si es a mano).
 // - id (Día 04): número único del renglón (1, 2, 3...). Nunca se repite ni cambia,
 //   por eso se usa para encontrar el renglón exacto al cambiar la cantidad o quitarlo.
 //   No se busca por nombre: dos renglones pueden tener el mismo nombre
@@ -506,6 +486,34 @@ function quitarDelCarrito(id) {
   const quitado = carrito.find((r) => r.id === id);
   carrito = carrito.filter((r) => r.id !== id);
   return quitado;
+}
+
+// ===== Venta confirmada (Día 09) =====
+
+// Cuando la nube confirma la venta, se guarda acá { numero, total, creada }.
+// Desde ese momento el carrito ya NO se puede cambiar: esa venta ya está cobrada.
+// Para la próxima clienta: "Nueva compra".
+let ventaConfirmada = null;
+
+// true mientras se espera la respuesta de la nube (evita el doble clic)
+let enviandoVenta = false;
+
+// Si la venta ya está confirmada, avisa y devuelve true (y no se cambia nada)
+function ventaBloqueada() {
+  if (!ventaConfirmada) return false;
+  mostrarEstadoVenta("error", `La venta N° ${ventaConfirmada.numero} ya está confirmada y no se puede cambiar. Tocá «Nueva compra» para la próxima clienta.`);
+  return true;
+}
+
+function mostrarEstadoVenta(tipo, texto) {
+  estadoVenta.className = `mensaje ${tipo}`;
+  estadoVenta.textContent = texto;
+  estadoVenta.hidden = false;
+}
+
+function ocultarEstadoVenta() {
+  estadoVenta.hidden = true;
+  estadoVenta.textContent = "";
 }
 
 // ===== Descuento (Día 05) =====
@@ -605,6 +613,7 @@ function mostrarCarrito() {
     botonQuitar.setAttribute("aria-label", `Quitar ${renglon.nombre}`);
     // Cada botón recuerda el id de SU renglón: así se quita exactamente ese
     botonQuitar.addEventListener("click", () => {
+      if (ventaBloqueada()) return; // Día 09
       const quitado = quitarDelCarrito(renglon.id);
       ocultarMensaje(); // el aviso de "agregado" ya no corresponde
       mostrarCarrito();
@@ -627,7 +636,9 @@ function mostrarCarrito() {
   const estaVacio = carrito.length === 0;
   textoCarritoVacio.hidden = !estaVacio;
   // Nueva compra también sirve para borrar un descuento aunque el carrito ya esté vacío
-  botonNuevaCompra.disabled = estaVacio && descuentoVigente === 0;
+  botonNuevaCompra.disabled = estaVacio && descuentoVigente === 0 && !ventaConfirmada;
+  // Día 09: se confirma solo si hay algo, no se confirmó ya y no se está enviando
+  botonConfirmarVenta.disabled = estaVacio || Boolean(ventaConfirmada) || enviandoVenta;
 
   // Día 05: se recalcula todo desde el carrito y el porcentaje vigente.
   // Por eso, al cambiar una cantidad o quitar una prenda, el descuento se ajusta solo.
@@ -692,6 +703,8 @@ function mostrarComprobante(totalAntes, montoDescuento, totalAPagar) {
   etiquetaDescuentoComprobante.textContent = `Descuento (${descuentoVigente}%)`;
   textoDescuentoComprobante.textContent = textoDescuento(montoDescuento);
   textoTotalComprobante.textContent = formatoGuaranies.format(totalAPagar);
+  // Día 09: el número lo da la nube; antes de confirmar dice "sin confirmar"
+  textoNumeroComprobante.textContent = ventaConfirmada ? `N° ${ventaConfirmada.numero}` : "sin confirmar";
   actualizarFechaComprobante();
 }
 
@@ -749,6 +762,7 @@ function crearEdicionCantidad(renglon) {
 
   form.addEventListener("submit", (evento) => {
     evento.preventDefault();
+    if (ventaBloqueada()) return; // Día 09
     const resultado = cambiarCantidad(renglon.id, campo.value);
 
     if (resultado.error) {
@@ -826,6 +840,7 @@ function limpiarFormulario() {
 // Al presionar "Agregar al carrito" (o Enter)
 formulario.addEventListener("submit", (evento) => {
   evento.preventDefault(); // evita que la página se recargue
+  if (ventaBloqueada()) return; // Día 09: la venta ya se cobró
 
   const prenda = prendaSeleccionada();
   // El nombre solo se pide si no hay prenda elegida
@@ -846,6 +861,7 @@ formulario.addEventListener("submit", (evento) => {
 
   const nuevo = {
     clave: armarClave(prenda, nombre.valor, precio.valor),
+    prendaId: prenda ? prenda.id : null, // Día 09
     nombre: nombre.valor,
     precio: precio.valor,
     cantidad: cantidad.valor,
@@ -883,6 +899,7 @@ botonLimpiar.addEventListener("click", () => {
 // Día 05: "Aplicar descuento" (o Enter en el campo)
 formDescuento.addEventListener("submit", (evento) => {
   evento.preventDefault();
+  if (ventaBloqueada()) return; // Día 09
   const porcentaje = leerPorcentaje(campoDescuento.value);
 
   if (porcentaje.error) {
@@ -919,6 +936,10 @@ campoDescuento.addEventListener("input", () => {
 
 // "Nueva compra": vacía el carrito, el descuento y el formulario para la siguiente clienta
 botonNuevaCompra.addEventListener("click", () => {
+  if (enviandoVenta) return; // Día 09: esperar la respuesta de la nube
+  ventaConfirmada = null; // Día 09: la próxima venta empieza sin confirmar
+  operacionPendiente = null;
+  ocultarEstadoVenta();
   carrito = [];
   descuentoVigente = 0; // Día 05: la próxima clienta empieza sin descuento
   campoDescuento.value = "";
@@ -1152,22 +1173,248 @@ formAlta.addEventListener("submit", async (evento) => {
     stock: stock.valor,
   };
 
-  // Primero se guarda; si el navegador no tiene lugar, no se agrega nada
-  if (!guardarPrendasNuevas([...prendasNuevas, prenda])) {
-    mostrarMensajeAlta("error", [
-      "No se pudo guardar: el navegador no tiene más lugar. Probá con otra foto o sin foto.",
-    ]);
+  // Día 09: se guarda en la nube. Si no se pudo, no se agrega nada.
+  botonGuardarPrenda.disabled = true;
+  const resultado = await altaPrendaNube(prenda);
+  botonGuardarPrenda.disabled = false;
+  if (resultado.error) {
+    const texto = resultado.error.sinConexion
+      ? "No hay conexión con la nube: la prenda NO se guardó. Probá de nuevo cuando vuelva internet."
+      : `No se pudo guardar: ${resultado.error.texto}`;
+    mostrarMensajeAlta("error", [texto]);
     return;
   }
-  prendasNuevas.push(prenda);
-
-  contenedorPrendas.append(crearTarjetaPrenda(prenda));
-  filtrarPrendas(); // si hay una búsqueda escrita, la tarjeta nueva respeta ese filtro
-  mostrarCatalogo(); // Día 08: la variante nueva aparece también en el catálogo
+  await cargarDatos(); // aparece en la caja y en el catálogo (y en los otros equipos, por tiempo real)
 
   formAlta.reset();
   mostrarVistaPrevia(); // sin archivo: oculta la vista previa
   mostrarMensajeAlta("exito", [`Guardada: ${describirPrenda(prenda)}. Ya podés buscarla y venderla.`]);
 });
 
-mostrarCarrito(); // al abrir la página: carrito vacío y total Gs. 0
+// ===== Confirmar la venta en la nube (Día 09) =====
+
+// Cada intento de venta lleva un identificador único (idOperacion), creado en la caja.
+// Si la misma venta se envía dos veces (doble clic, o se cortó internet y se reintenta),
+// la nube reconoce el identificador y NO la registra de nuevo.
+// Se guarda junto con una "firma" del carrito: si el carrito cambia, es otra operación.
+let operacionPendiente = null; // { firma, id }
+
+function firmaDelCarrito() {
+  return JSON.stringify([descuentoVigente, carrito.map((r) => [r.prendaId, r.nombre, r.precio, r.cantidad])]);
+}
+
+function idOperacionActual() {
+  const firma = firmaDelCarrito();
+  if (!operacionPendiente || operacionPendiente.firma !== firma) {
+    operacionPendiente = { firma, id: crypto.randomUUID() };
+  }
+  return operacionPendiente.id;
+}
+
+botonConfirmarVenta.addEventListener("click", async () => {
+  if (carrito.length === 0 || ventaConfirmada || enviandoVenta) return;
+
+  // Sin internet no se intenta: la venta NO puede darse por confirmada
+  if (!navigator.onLine) {
+    mostrarEstadoVenta("error", "Sin conexión: la venta NO se registró. El carrito queda igual; confirmala cuando vuelva internet.");
+    return;
+  }
+
+  enviandoVenta = true;
+  mostrarCarrito(); // desactiva el botón mientras se espera
+  mostrarEstadoVenta("pendiente", "Confirmando la venta en la nube…");
+
+  const renglones = carrito.map((r) => ({ prenda_id: r.prendaId, nombre: r.nombre, precio: r.precio, cantidad: r.cantidad }));
+  const resultado = await registrarVentaNube(idOperacionActual(), descuentoVigente, renglones);
+  enviandoVenta = false;
+
+  if (resultado.error) {
+    // No se confirmó: el carrito queda igual y el stock no se tocó (la nube deshace todo)
+    const texto = resultado.error.sinConexion
+      ? "Se cortó la conexión: la venta NO está confirmada. El carrito queda igual; tocá «Confirmar venta» de nuevo cuando vuelva internet (no se va a cobrar dos veces)."
+      : `La venta NO se registró: ${resultado.error.texto}`;
+    mostrarEstadoVenta("error", texto);
+    mostrarCarrito();
+    return;
+  }
+
+  ventaConfirmada = resultado.venta;
+  mostrarCarrito(); // el comprobante ahora muestra el número de venta
+  mostrarEstadoVenta("exito", `Venta N° ${ventaConfirmada.numero} confirmada: ${formatoGuaranies.format(ventaConfirmada.total)}. El stock ya bajó. Tocá «Nueva compra» para la próxima clienta.`);
+  await cargarDatos(); // stock e historial al día (los otros equipos se enteran solos)
+});
+
+// ===== Historial de ventas (Día 09) =====
+
+let ventasNube = [];
+
+function mostrarHistorial() {
+  listaHistorial.innerHTML = "";
+  for (const venta of ventasNube) {
+    const item = document.createElement("li");
+    item.className = "venta";
+    item.dataset.numero = venta.numero;
+
+    const titulo = document.createElement("strong");
+    titulo.textContent = `N° ${venta.numero} · ${formatoGuaranies.format(venta.total)}`;
+
+    const fecha = document.createElement("span");
+    fecha.className = "venta-fecha";
+    fecha.textContent = formatoFecha.format(new Date(venta.creada)) +
+      (venta.descuento_pct > 0 ? ` · descuento ${venta.descuento_pct}%` : "");
+
+    const detalle = document.createElement("span");
+    detalle.className = "venta-detalle";
+    detalle.textContent = venta.venta_renglones.map((r) => `${r.cantidad} × ${r.nombre}`).join(" · ");
+
+    item.append(titulo, fecha, detalle);
+    listaHistorial.append(item);
+  }
+  textoCantidadHistorial.textContent = ventasNube.length === 0
+    ? "Todavía no hay ventas confirmadas."
+    : `Últimas ${ventasNube.length} ventas`;
+}
+
+// ===== Datos de la nube (Día 09) =====
+
+// Lee prendas y ventas de la nube y vuelve a dibujar la caja, el catálogo y el historial.
+// El carrito NO se toca: es la venta que Ana está armando en ESTE equipo.
+async function cargarDatos() {
+  const [prendas, ventas] = await Promise.all([leerPrendasNube(), leerVentasNube()]);
+  if (prendas.error || ventas.error) {
+    mostrarConexion(false, (prendas.error || ventas.error).texto);
+    return;
+  }
+  prendasNube = prendas.prendas;
+  ventasNube = ventas.ventas;
+  crearTarjetasPrendas();
+  mostrarCatalogo();
+  mostrarHistorial();
+}
+
+// Cuando la nube avisa varios cambios seguidos (una venta cambia stock y ventas),
+// se espera un instante y se lee una sola vez.
+let esperaRecarga = null;
+function recargarPronto() {
+  clearTimeout(esperaRecarga);
+  esperaRecarga = setTimeout(cargarDatos, 150);
+}
+
+let tiempoRealActivo = false;
+function mostrarConexion(enLinea, detalle) {
+  if (!enLinea || !navigator.onLine) {
+    textoEstadoConexion.className = "estado-conexion sin-conexion";
+    textoEstadoConexion.textContent = `● Sin conexión${detalle ? ` (${detalle})` : ""}: no se pueden confirmar ventas`;
+    return;
+  }
+  textoEstadoConexion.className = tiempoRealActivo ? "estado-conexion en-linea" : "estado-conexion";
+  textoEstadoConexion.textContent = tiempoRealActivo ? "● En línea · cambios en tiempo real" : "● En línea · conectando tiempo real…";
+}
+
+window.addEventListener("online", () => { mostrarConexion(true); cargarDatos(); });
+window.addEventListener("offline", () => mostrarConexion(false));
+// Al volver a la app (por ejemplo, desde otra app del celular), se lee todo de nuevo
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && !contenedorApp.hidden) cargarDatos();
+});
+
+// ===== Sesión (Día 09) =====
+
+let canalCambios = null;
+
+async function entrarALaApp(sesion) {
+  seccionAcceso.hidden = true;
+  contenedorApp.hidden = false;
+  barraSesion.hidden = false;
+  textoUsuario.textContent = sesion.user.email;
+  mostrarConexion(navigator.onLine);
+  await cargarDatos();
+  dejarDeEscuchar(canalCambios);
+  canalCambios = escucharCambios(recargarPronto, (conectado) => {
+    tiempoRealActivo = conectado;
+    mostrarConexion(navigator.onLine);
+    if (conectado) recargarPronto(); // por si algo cambió mientras estaba desconectado
+  });
+}
+
+function mostrarAcceso() {
+  dejarDeEscuchar(canalCambios);
+  canalCambios = null;
+  contenedorApp.hidden = true;
+  barraSesion.hidden = true;
+  seccionAcceso.hidden = false;
+  prendasNube = [];
+  ventasNube = [];
+}
+
+formAcceso.addEventListener("submit", async (evento) => {
+  evento.preventDefault();
+  mensajeAcceso.hidden = true;
+  const email = campoAccesoEmail.value.trim();
+  const clave = campoAccesoClave.value;
+  if (email === "" || clave === "") {
+    mensajeAcceso.className = "mensaje error";
+    mensajeAcceso.textContent = "Completá el email y la contraseña.";
+    mensajeAcceso.hidden = false;
+    return;
+  }
+  botonEntrar.disabled = true;
+  const resultado = await iniciarSesion(email, clave);
+  botonEntrar.disabled = false;
+  if (resultado.error) {
+    mensajeAcceso.className = "mensaje error";
+    mensajeAcceso.textContent = resultado.error;
+    mensajeAcceso.hidden = false;
+    return;
+  }
+  campoAccesoClave.value = "";
+  await entrarALaApp(resultado.sesion);
+});
+
+botonSalir.addEventListener("click", async () => {
+  await cerrarSesion();
+  mostrarAcceso();
+});
+
+// ===== Versión e instalación (Día 09) =====
+
+textoVersion.textContent = self.VERSION_APP;
+
+// El service worker (sw.js) permite instalar la app y abrirla sin internet.
+// Cuando se publica una versión nueva, el navegador la descarga sola y aparece el aviso "Actualizar".
+if ("serviceWorker" in navigator) {
+  // updateViaCache "none": al buscar versión nueva, pide sw.js y version.js de nuevo al servidor
+  navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then((registro) => {
+    const avisarSiHayNueva = (trabajador) => {
+      if (trabajador && navigator.serviceWorker.controller) {
+        avisoVersion.hidden = false;
+        botonActualizarVersion.onclick = () => trabajador.postMessage("activar");
+      }
+    };
+    avisarSiHayNueva(registro.waiting); // una versión nueva ya descargada
+    registro.addEventListener("updatefound", () => {
+      const nuevo = registro.installing;
+      nuevo.addEventListener("statechange", () => {
+        if (nuevo.state === "installed") avisarSiHayNueva(nuevo);
+      });
+    });
+    // Al volver a la app, pregunta si hay una versión nueva publicada
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") registro.update();
+    });
+  });
+  // Cuando la versión nueva toma el control, se recarga UNA vez para usarla.
+  // Los datos (stock, ventas) no se pierden: están en la nube.
+  let recargando = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    // Solo si Ana tocó "Actualizar" (en la primera instalación no hace falta recargar)
+    if (recargando || avisoVersion.hidden) return;
+    recargando = true;
+    location.reload();
+  });
+}
+
+// ===== Al abrir la página =====
+
+mostrarCarrito(); // carrito vacío y total Gs. 0
+sesionActual().then((sesion) => (sesion ? entrarALaApp(sesion) : mostrarAcceso()));

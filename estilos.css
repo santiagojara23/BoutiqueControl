@@ -273,7 +273,8 @@ fieldset.lista-prendas {
 .prenda-nombre,
 .prenda-detalle,
 .prenda-precio,
-.prenda-sku {
+.prenda-sku,
+.prenda-stock {
   grid-column: 2;
   min-width: 0;
   padding-right: 18px; /* lugar para la tilde de la prenda elegida */
@@ -310,6 +311,17 @@ fieldset.lista-prendas {
   font-family: "DejaVu Sans Mono", Consolas, monospace;
   font-size: 0.75rem;
   color: var(--texto-suave);
+}
+
+/* Día 09: stock actual de la nube en la tarjeta */
+.prenda-stock {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #b7f0c8;
+}
+
+.prenda-stock.agotada {
+  color: var(--rojo);
 }
 
 /* Prenda elegida: borde celeste, fondo más claro y una tilde */
@@ -427,6 +439,13 @@ button:focus-visible {
   color: #ffe4e4;
   background: rgba(248, 113, 113, 0.12);
   border: 1px solid rgba(248, 113, 113, 0.45);
+}
+
+/* Día 09: "Confirmando la venta en la nube…" */
+.mensaje.pendiente {
+  color: var(--texto-claro);
+  background: rgba(159, 179, 204, 0.12);
+  border: 1px solid rgba(159, 179, 204, 0.4);
 }
 
 .mensaje.error ul {
@@ -998,6 +1017,103 @@ button:disabled {
   }
 }
 
+/* ----- Día 09: sesión, conexión, versión e historial ----- */
+.barra-sesion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-bottom: 20px;
+  padding: 10px 16px;
+  font-size: 0.9rem;
+  color: var(--texto-suave);
+  background: var(--azul-tarjeta);
+  border: 1px solid var(--azul-borde);
+  border-radius: 12px;
+}
+
+.barra-sesion[hidden],
+.aviso-version[hidden],
+.acceso[hidden],
+#app[hidden] {
+  display: none;
+}
+
+.estado-conexion {
+  font-weight: 700;
+}
+
+.estado-conexion.en-linea {
+  color: #b7f0c8;
+}
+
+.estado-conexion.sin-conexion {
+  color: var(--rojo);
+}
+
+#usuario-sesion {
+  margin-left: auto;
+}
+
+/* Botón con aspecto de enlace ("Salir") */
+.enlace {
+  padding: 0;
+  font: inherit;
+  font-weight: 700;
+  color: var(--celeste);
+  text-decoration: underline;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.aviso-version {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+  padding: 14px 18px;
+  font-weight: 700;
+  color: var(--azul-noche);
+  background: var(--celeste);
+  border-radius: 12px;
+}
+
+.aviso-version .principal {
+  margin: 0;
+  color: #ffffff;
+  background: var(--azul-noche);
+}
+
+.acceso {
+  max-width: 440px;
+  margin: 0 auto 28px;
+}
+
+.historial-ventas {
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.historial-ventas .venta {
+  display: grid;
+  gap: 4px;
+  padding: 12px 0;
+  border-top: 1px solid var(--azul-borde);
+}
+
+.venta-fecha {
+  font-size: 0.85rem;
+  color: var(--texto-suave);
+}
+
+.venta-detalle {
+  font-size: 0.9rem;
+}
+
 /* ----- Impresión (Día 06) -----
    Estas reglas solo valen al imprimir o guardar como PDF.
    Se oculta todo menos el comprobante, y dentro del comprobante se oculta el botón.
@@ -1014,6 +1130,10 @@ button:disabled {
 
   .decoracion,
   .encabezado,
+  .barra-sesion,
+  .aviso-version,
+  .acceso,
+  .historial,
   main.tarjeta,
   .alta-prenda,
   .catalogo,

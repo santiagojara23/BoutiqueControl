@@ -4,6 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Carrito · BoutiqueControl</title>
+  <!-- Día 09: app instalable (manifiesto, color de la barra e ícono) -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#0b2545">
+  <link rel="icon" href="iconos/icono-192.png">
+  <link rel="apple-touch-icon" href="iconos/icono-192.png">
   <!-- Tipografía Lato, la misma familia que usa la guía del programa -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -18,13 +23,46 @@
     <header class="encabezado">
       <p class="etiqueta"><span class="barra"></span>BoutiqueControl / Ana Lucía</p>
       <h1>Caja <span>rápida</span></h1>
-      <p class="subtitulo">Agregá las prendas que lleva la clienta y mirá el total de la compra. Si cambia de idea, corregí la cantidad o quitá la prenda. Antes de cobrar, podés aplicar un descuento a toda la compra y mostrarle a la clienta el comprobante. Buscá la prenda escribiendo su nombre, y da de alta las prendas nuevas con su foto. Abajo de todo está el <a href="#catalogo">catálogo</a> con el SKU, el código de barras y el stock de cada variante.</p>
+      <p class="subtitulo">Agregá las prendas que lleva la clienta, aplicá un descuento si corresponde y tocá <b>Confirmar venta</b>: el stock baja en la nube y se ve al instante en todos los equipos abiertos. Abajo están el <a href="#historial">historial de ventas</a> y el <a href="#catalogo">catálogo</a> con el stock de cada variante.</p>
     </header>
+
+    <!-- Día 09: estado de la conexión y de la sesión -->
+    <div id="barra-sesion" class="barra-sesion" hidden>
+      <span id="estado-conexion" class="estado-conexion" aria-live="polite">Conectando…</span>
+      <span id="usuario-sesion" class="usuario-sesion"></span>
+      <button type="button" id="salir" class="enlace">Salir</button>
+    </div>
+
+    <!-- Día 09: aviso de versión nueva del programa (no de los datos) -->
+    <div id="aviso-version" class="aviso-version" role="status" hidden>
+      <span>Hay una versión nueva del programa.</span>
+      <button type="button" id="actualizar-version" class="principal">Actualizar</button>
+    </div>
+
+    <!-- Día 09: acceso. Sin iniciar sesión no se ve ni se cambia nada (lo controla la base). -->
+    <section id="acceso" class="tarjeta acceso" aria-labelledby="titulo-acceso" hidden>
+      <h2 id="titulo-acceso">Iniciar sesión</h2>
+      <form id="form-acceso" novalidate>
+        <div class="campo">
+          <label for="acceso-email">Email</label>
+          <input id="acceso-email" type="email" autocomplete="username" inputmode="email" placeholder="Ej: caja.demo@example.com">
+        </div>
+        <div class="campo">
+          <label for="acceso-clave">Contraseña</label>
+          <input id="acceso-clave" type="password" autocomplete="current-password">
+        </div>
+        <button type="submit" id="entrar" class="principal">Entrar</button>
+      </form>
+      <div id="mensaje-acceso" class="mensaje" aria-live="polite" hidden></div>
+    </section>
+
+    <!-- Día 09: todo lo de abajo se muestra solo con la sesión iniciada -->
+    <div id="app" hidden>
 
     <main class="tarjeta">
       <!-- novalidate: la validación la hacemos nosotros en app.js -->
       <form id="formulario" novalidate>
-        <!-- Lista de prendas: se arma desde prendas.js. Cada tarjeta es un botón de opción (radio). -->
+        <!-- Lista de prendas: se arma con las prendas de la base en la nube (Día 09). Cada tarjeta es un botón de opción (radio). -->
         <fieldset class="campo lista-prendas">
           <legend>Prenda</legend>
           <!-- Día 07: buscador. Este campo RECIBE lo que Ana escribe.
@@ -71,7 +109,7 @@
     </main>
 
     <!-- Día 07: alta de una prenda nueva, con foto opcional.
-         La prenda se guarda en el navegador (localStorage), así sigue en la lista al recargar. -->
+         Día 09: se guarda en la base en la nube y aparece en todos los equipos. -->
     <section class="tarjeta alta-prenda" aria-labelledby="titulo-alta">
       <h2 id="titulo-alta">Nueva prenda</h2>
       <form id="form-alta" novalidate>
@@ -124,7 +162,7 @@
             <input id="alta-stock-minimo" type="text" inputmode="numeric" autocomplete="off" placeholder="Ej: 2">
           </div>
           <div class="campo">
-            <label for="alta-stock">Stock (demo)</label>
+            <label for="alta-stock">Stock inicial</label>
             <input id="alta-stock" type="text" inputmode="numeric" autocomplete="off" placeholder="Ej: 5">
           </div>
         </div>
@@ -183,7 +221,13 @@
       <!-- Aviso del último cambio en el carrito (Día 04): "Cantidad cambiada…", "Quitado…" o "Descuento aplicado…" (Día 05) -->
       <p id="aviso-carrito" class="aviso-carrito" aria-live="polite" hidden></p>
 
-      <button type="button" id="nueva-compra" class="secundario">Nueva compra</button>
+      <!-- Día 09: la venta recién queda hecha cuando la nube responde que la guardó -->
+      <div id="estado-venta" class="mensaje" aria-live="polite" hidden></div>
+
+      <div class="botones">
+        <button type="button" id="confirmar-venta" class="principal">Confirmar venta</button>
+        <button type="button" id="nueva-compra" class="secundario">Nueva compra</button>
+      </div>
     </section>
 
     <!-- Comprobante (Día 06): resumen de la compra para mostrar en el celular o imprimir.
@@ -194,6 +238,7 @@
         <p class="comprobante-rotulo">Comprobante interno de prueba - no fiscal</p>
         <h2 id="titulo-comprobante">Resumen de la compra</h2>
         <p class="comprobante-datos">BoutiqueControl · Fecha: <time id="comprobante-fecha"></time></p>
+        <p class="comprobante-datos">Venta: <strong id="comprobante-numero">sin confirmar</strong></p>
       </header>
 
       <!-- Tabla: encabezados en <thead>, una fila por prenda en <tbody> y los totales en <tfoot> -->
@@ -229,6 +274,13 @@
       <button type="button" id="imprimir" class="principal">Imprimir comprobante</button>
     </section>
 
+    <!-- Día 09: historial de ventas confirmadas, leído de la nube (el mismo en todos los equipos) -->
+    <section id="historial" class="tarjeta historial" aria-labelledby="titulo-historial">
+      <h2 id="titulo-historial">Historial de ventas</h2>
+      <p id="historial-cantidad" class="catalogo-cantidad"></p>
+      <ol id="historial-ventas" class="historial-ventas"></ol>
+    </section>
+
     <!-- Día 08: catálogo. Una fila por variante; el <tbody> lo llena app.js desde los objetos.
          En pantallas anchas se ve como tabla; en el celular, CSS muestra cada fila como una ficha. -->
     <section id="catalogo" class="tarjeta catalogo" aria-labelledby="titulo-catalogo">
@@ -246,21 +298,25 @@
             <th scope="col">SKU</th>
             <th scope="col">Código de barras</th>
             <th scope="col" class="numero">Stock mín.</th>
-            <th scope="col" class="numero">Stock (demo)</th>
+            <th scope="col" class="numero">Stock</th>
           </tr>
         </thead>
         <tbody id="catalogo-filas"></tbody>
       </table>
-      <p class="catalogo-nota">El stock es de demostración: todavía no baja al vender. Las prendas cargadas antes del día 08 muestran «—» donde no tienen dato.</p>
+      <p class="catalogo-nota">Día 09: el stock está en la nube y baja con cada venta confirmada, en todos los equipos a la vez.</p>
     </section>
+    </div>
 
     <footer class="pie">
       <span>Boutique · Mostrador</span>
-      <span>Datos ficticios</span>
+      <span>Datos ficticios · Versión <span id="version-app"></span></span>
     </footer>
   </div>
 
-  <script src="prendas.js"></script>
+  <!-- Día 09: versión, librería de Supabase, conexión con la nube y la caja -->
+  <script src="version.js"></script>
+  <script src="vendor/supabase.js"></script>
+  <script src="nube.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

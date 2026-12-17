@@ -1,0 +1,9 @@
+# Cloudflare Pages: estos archivos se revisan siempre, para que una versión nueva llegue enseguida
+/sw.js
+  Cache-Control: no-cache
+/version.js
+  Cache-Control: no-cache
+/index.html
+  Cache-Control: no-cache
+/
+  Cache-Control: no-cache
