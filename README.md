@@ -14,7 +14,7 @@ Clienta: Ana Lucía (boutique). Datos ficticios.
 - **Desafío 09:** ventas en la nube (Supabase): un solo stock para la computadora y el celular, que se actualiza solo; historial de ventas; app instalable desde Chrome y versiones nuevas sin reinstalar.
 
 ## Cómo abrirla
-Desde el día 09 la caja se usa desde su dirección en internet (Cloudflare Pages) y pide iniciar sesión. Se puede instalar como app desde Chrome (ver «Desafío 09»).
+Desde el día 09 la caja se usa desde su dirección en internet, **https://boutiquecontrol.santiagojara23.workers.dev**, y pide iniciar sesión. Se puede instalar como app desde Chrome (ver «Desafío 09»).
 Para probarla en la computadora sin publicar: `python3 -m http.server 8765` en esta carpeta y abrir `http://localhost:8765` (con doble clic en `index.html` no funciona el inicio de sesión ni la instalación).
 
 ## Archivos
@@ -444,7 +444,7 @@ Comprobadas en Chromium con un script de Playwright, servido por `http://`: **43
 Ana quiere usar la caja en la computadora y en el celular a la vez, con un solo stock: lo que se vende en un equipo tiene que verse en el otro sin recargar. Además quiere instalar la caja en el celular como una app y recibir las versiones nuevas sin reinstalar ni perder datos.
 
 ### Cómo se usa
-1. Abrir la dirección de la app (Cloudflare Pages, con HTTPS) e iniciar sesión con el usuario de prueba. La contraseña se le pasa a Ana por mensaje aparte: no está en el repositorio ni en el video.
+1. Abrir **https://boutiquecontrol.santiagojara23.workers.dev** (Cloudflare, con HTTPS) e iniciar sesión con el usuario de prueba. La contraseña se le pasa a Ana por mensaje aparte: no está en el repositorio ni en el video.
 2. Elegir prendas como siempre y tocar **Confirmar venta**. La nube responde «Venta N° X confirmada» y el stock baja en todos los equipos abiertos.
 3. **Nueva compra** deja la caja lista para la próxima clienta. Una venta confirmada ya no se puede cambiar.
 4. **Instalar en el celular (Android, Chrome):** abrir la dirección → menú ⋮ → **Agregar a la pantalla principal** → **Instalar**. Aparece el ícono «BoutiqueControl»; se abre desde ahí, sin barra del navegador. En la computadora: el ícono de instalar en la barra de direcciones de Chrome.
@@ -478,12 +478,12 @@ Ana quiere usar la caja en la computadora y en el celular a la vez, con un solo 
 - `supabase/esquema.sql`: tablas `prendas`, `ventas` y `venta_renglones`, las 7 variantes, permisos (RLS) y la función `registrar_venta`, que hace la venta todo-o-nada.
 - `nube.js`: la conexión con Supabase (iniciar sesión, leer, vender, dar de alta y escuchar cambios). La «clave pública» que aparece ahí está hecha para ir en la página: sola no deja hacer nada, porque los permisos se revisan en la base con la sesión de cada usuario. La clave secreta y la contraseña de la base **no** están en el código.
 - `version.js`: el número de versión. `sw.js` (service worker): guarda la app en el equipo para abrirla rápido y detecta las versiones nuevas. `manifest.webmanifest` e `iconos/`: lo que Chrome necesita para instalarla.
-- `_headers`: le dice a Cloudflare que no guarde en caché `sw.js` ni `version.js`, para que la versión nueva se note enseguida.
+- `_headers`: le dice a Cloudflare (Workers, sitio estático) que no guarde en caché `sw.js` ni `version.js`, para que la versión nueva se note enseguida.
 - `vendor/supabase.js`: la librería oficial de Supabase (licencia MIT, en `vendor/supabase-LICENSE.txt`), guardada en el repositorio para no depender de otro sitio.
 
 ### Publicar una versión nueva
-1. Cambiar el número en `version.js` (ej: `9.0.0` → `9.0.1`) junto con el cambio del programa.
-2. Commit y push a la rama `dia-09`. Cloudflare Pages publica solo, en la misma dirección.
+1. Cambiar el número en `version.js` (ej: `9.0.0` → `9.0.1`) junto con el cambio del programa, y hacer commit y push.
+2. Publicar con la herramienta de Cloudflare (`cf`), desde una carpeta con los archivos de la página (sin `evidencias/`, `estudio/`, `supabase/` ni el README): `cf deploy .` Se publica en la misma dirección, como una versión nueva del mismo sitio.
 3. En el celular, al abrir la app aparece **Actualizar**. Las ventas y el stock siguen iguales.
 
 ### Comparación de bases de datos en la nube
