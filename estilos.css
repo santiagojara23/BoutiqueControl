@@ -93,6 +93,11 @@ h1 span {
   color: var(--texto-claro);
 }
 
+/* Enlaces del subtítulo (historial y catálogo): celestes para que se lean sobre el fondo oscuro */
+.subtitulo a {
+  color: var(--celeste);
+}
+
 /* ----- Tarjeta principal ----- */
 .tarjeta {
   padding: 26px;

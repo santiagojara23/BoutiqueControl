@@ -511,7 +511,7 @@ Contra la base real, con dos equipos a la vez (PC 1100 px y celular Pixel 7), co
 |---|---|---|---|---|
 | Acceso | Entrar sin sesión / contraseña mal / contraseña bien | Solo se ve el acceso / «Email o contraseña incorrectos.» / se ve la caja | ✅ | — |
 | Datos de la nube | Leer el catálogo | 7 variantes; `0078910000014` con sus ceros; SKU y precios bien | ✅ | — |
-| Vender 2 de 5 | PC: Jean Mom Negro 36 × 2 → Confirmar | PC: «Venta N° 1 confirmada»; celular: stock 5 → 3 **sin recargar** (376 ms), venta en el historial, tarjeta «Quedan 3» | ✅ | `01-celular-stock-3-sin-recargar.jpg` |
+| Vender 2 de 5 | PC: Jean Mom Negro 36 × 2 → Confirmar | PC: «Venta N° 1 confirmada»; celular: stock 5 → 3 **sin recargar** (58 ms en la última prueba), venta en el historial, tarjeta «Quedan 3» | ✅ | `01-celular-stock-3-sin-recargar.jpg` |
 | Venta confirmada | Agregar otra prenda después de confirmar | No deja: «ya está confirmada» | ✅ | — |
 | Venta de 4 | Skinny Gris × 1 + Mom Negro × 4 (quedan 3) | «No alcanza… pediste 4, queda 3»; **ningún** stock cambia; no se crea venta; el carrito queda igual | ✅ | `02-pc-no-alcanza-stock.png` |
 | Doble clic | Doble clic en Confirmar | Una sola venta; el stock baja 1 vez | ✅ | — |
