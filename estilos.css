@@ -939,6 +939,59 @@ button:disabled {
    el modelo arriba y cada dato con su título al lado (sacado de data-titulo).
    El HTML sigue siendo la misma tabla: solo cambia cómo se ve. */
 @media (max-width: 760px) {
+  /* Día 10: en el celular la tarjeta va "parada": la foto grande arriba y los
+     datos abajo, a todo el ancho. Antes la foto ocupaba media tarjeta y los
+     textos quedaban apretados en una columna finita (el precio se salía). */
+  .tarjeta-prenda {
+    grid-template-columns: 1fr;
+    padding: 8px 8px 10px;
+    row-gap: 2px;
+  }
+
+  .prenda-foto {
+    grid-row: auto;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 3;
+    max-height: 170px;
+    object-fit: contain; /* muestra la prenda entera, sin recortar */
+    background: #f5f3ef; /* mismo tono que el fondo de las fotos: no quedan franjas */
+    margin-bottom: 6px;
+  }
+
+  .prenda-nombre,
+  .prenda-detalle,
+  .prenda-precio,
+  .prenda-sku,
+  .prenda-stock {
+    grid-column: 1;
+    padding-right: 0;
+    line-height: 1.25;
+  }
+
+  .prenda-nombre {
+    font-size: 0.95rem;
+    padding-right: 22px; /* lugar para la tilde de la prenda elegida */
+  }
+
+  .prenda-detalle {
+    font-size: 0.85rem;
+  }
+
+  /* El precio y el SKU nunca se cortan a la mitad */
+  .prenda-precio,
+  .prenda-sku {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .prenda-precio {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #ffffff;
+  }
+
   .tabla-catalogo thead {
     position: absolute;
     width: 1px;
