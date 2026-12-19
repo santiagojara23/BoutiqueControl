@@ -72,6 +72,9 @@
             <input id="buscar" type="search" autocomplete="off" placeholder="Buscar prenda (ej: jean, 38, negro)" aria-describedby="resultados-busqueda" aria-controls="prendas">
           </div>
           <!-- Cuántas prendas coinciden con lo escrito (o que no hay ninguna) -->
+          <!-- Día 10: botones de categoría. Un toque filtra las tarjetas sin abrir el teclado.
+               Los arma crearBotonesCategoria() en app.js con las categorías de la nube. -->
+          <div id="categorias" class="categorias" role="group" aria-label="Filtrar por categoría"></div>
           <p id="resultados-busqueda" class="resultados-busqueda" aria-live="polite" hidden></p>
           <!-- Día 07: estas tarjetas son los RESULTADOS: app.js oculta las que no coinciden -->
           <div id="prendas" class="prendas"></div>
