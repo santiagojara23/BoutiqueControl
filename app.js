@@ -15,12 +15,9 @@ const formulario = document.getElementById("formulario");
 const campoPrecio = document.getElementById("precio");
 const campoCantidad = document.getElementById("cantidad");
 const campoNombre = document.getElementById("nombre");
-const contenedorCampoNombre = document.getElementById("campo-nombre");
 const botonLimpiar = document.getElementById("limpiar");
 const mensaje = document.getElementById("mensaje");
 const contenedorPrendas = document.getElementById("prendas");
-const textoPrendaElegida = document.getElementById("prenda-elegida");
-const TEXTO_SIN_PRENDA = textoPrendaElegida.textContent;
 const listaRenglones = document.getElementById("renglones");
 const textoCarritoVacio = document.getElementById("carrito-vacio");
 const textoTotal = document.getElementById("total");
@@ -188,11 +185,13 @@ function todasLasPrendas() {
   return prendasNube;
 }
 
-// Busca la prenda que está marcada en la lista (o null si no hay ninguna).
-// El radio guarda solo el id; con el id se encuentra el objeto completo (nombre, precio, foto).
-function prendaSeleccionada() {
-  const opcion = formulario.querySelector('input[name="prenda"]:checked');
-  return opcion ? todasLasPrendas().find((prenda) => prenda.id === opcion.value) : null;
+// Día 10: cuántas unidades de esta prenda ya están en el carrito (suma todos sus renglones)
+function unidadesEnCarrito(prendaId) {
+  let unidades = 0;
+  for (const renglon of carrito) {
+    if (renglon.prendaId === prendaId) unidades = unidades + renglon.cantidad;
+  }
+  return unidades;
 }
 
 // Día 07: la miniatura de la tarjeta. Así el programa sabe qué imagen mostrar:
@@ -214,16 +213,15 @@ function crearMiniatura(prenda) {
   return sinFoto;
 }
 
-// Arma la tarjeta de UNA prenda: un <label> con un radio adentro,
-// así al tocar la tarjeta se elige la prenda.
+// Arma la tarjeta de UNA prenda.
+// Día 10: la tarjeta es un BOTÓN: cada toque suma 1 unidad al carrito.
+// Antes era un radio para "elegir" la prenda y después había que bajar, escribir
+// la cantidad y tocar "Agregar al carrito": 6 pasos por prenda. Ahora son 2: buscar y tocar.
 function crearTarjetaPrenda(prenda) {
-  const tarjeta = document.createElement("label");
+  const tarjeta = document.createElement("button");
+  tarjeta.type = "button"; // no envía el formulario de "a mano"
   tarjeta.className = "tarjeta-prenda";
-
-  const opcion = document.createElement("input");
-  opcion.type = "radio";
-  opcion.name = "prenda";
-  opcion.value = prenda.id;
+  tarjeta.dataset.id = prenda.id; // con el id se encuentra la prenda al tocar
 
   const nombre = document.createElement("span");
   nombre.className = "prenda-nombre";
@@ -237,7 +235,7 @@ function crearTarjetaPrenda(prenda) {
   precio.className = "prenda-precio";
   precio.textContent = formatoGuaranies.format(prenda.precio);
 
-  tarjeta.append(opcion, crearMiniatura(prenda), nombre, detalle, precio);
+  tarjeta.append(crearMiniatura(prenda), nombre, detalle, precio);
 
   // Día 08: el SKU también en la tarjeta, para no confundir dos variantes al cobrar
   if (prenda.sku) {
@@ -252,41 +250,77 @@ function crearTarjetaPrenda(prenda) {
   stock.className = prenda.stock === 0 ? "prenda-stock agotada" : "prenda-stock";
   stock.textContent = prenda.stock === 0 ? "Sin stock" : `Quedan ${prenda.stock}`;
   tarjeta.append(stock);
+
+  // Día 10: marca "× N" arriba a la derecha: cuántas ya hay en el carrito.
+  // Así Ana ve que el toque funcionó sin bajar hasta el carrito.
+  const marca = document.createElement("span");
+  marca.className = "prenda-en-carrito";
+  tarjeta.append(marca);
+  actualizarMarcaTarjeta(tarjeta, prenda);
   return tarjeta;
+}
+
+// Día 10: pone al día la marca "× N" y el texto que lee el lector de pantalla
+function actualizarMarcaTarjeta(tarjeta, prenda) {
+  const unidades = unidadesEnCarrito(prenda.id);
+  const marca = tarjeta.querySelector(".prenda-en-carrito");
+  marca.textContent = unidades > 0 ? `× ${unidades}` : "";
+  marca.hidden = unidades === 0;
+  tarjeta.classList.toggle("en-carrito", unidades > 0);
+  tarjeta.setAttribute("aria-label",
+    `Sumar 1 ${describirPrenda(prenda)}, ${formatoGuaranies.format(prenda.precio)}` +
+    (unidades > 0 ? `. En el carrito: ${unidades}` : ""));
+}
+
+// Día 10: después de cada cambio del carrito, todas las tarjetas muestran su "× N"
+function actualizarMarcasTarjetas() {
+  for (const tarjeta of contenedorPrendas.querySelectorAll(".tarjeta-prenda")) {
+    const prenda = todasLasPrendas().find((p) => p.id === tarjeta.dataset.id);
+    if (prenda) actualizarMarcaTarjeta(tarjeta, prenda);
+  }
 }
 
 // Arma una tarjeta por cada prenda (las de fábrica y las dadas de alta)
 // Día 09: se vuelve a llamar cada vez que llegan datos nuevos de la nube.
-// Se acuerda de cuál estaba elegida y respeta lo escrito en el buscador.
+// Respeta lo escrito en el buscador; las marcas "× N" salen del carrito.
 function crearTarjetasPrendas() {
-  const elegida = formulario.querySelector('input[name="prenda"]:checked')?.value;
   contenedorPrendas.innerHTML = "";
   for (const prenda of todasLasPrendas()) {
     contenedorPrendas.append(crearTarjetaPrenda(prenda));
   }
-  if (elegida) {
-    const opcion = contenedorPrendas.querySelector(`input[value="${CSS.escape(elegida)}"]`);
-    if (opcion) opcion.checked = true;
-  }
   filtrarPrendas();
 }
 
-// Al elegir una prenda: carga su precio, muestra cuál se eligió y oculta el nombre a mano
-contenedorPrendas.addEventListener("change", () => {
-  const prenda = prendaSeleccionada();
+// Día 10: tocar una tarjeta = sumar 1 al carrito, al precio de lista.
+// Un solo "escuchador" en el contenedor sirve para todas las tarjetas (también las
+// que se vuelven a dibujar cuando llegan cambios de la nube).
+// Se suma con agregarAlCarrito(), la MISMA función de siempre: si la prenda ya está
+// al mismo precio, sube la cantidad de ese renglón en vez de crear otro.
+contenedorPrendas.addEventListener("click", (evento) => {
+  const tarjeta = evento.target.closest(".tarjeta-prenda");
+  if (!tarjeta) return;
+  if (ventaBloqueada()) return; // Día 09: la venta ya se cobró
+
+  const prenda = todasLasPrendas().find((p) => p.id === tarjeta.dataset.id);
   if (!prenda) return;
 
-  campoPrecio.value = formatoMiles.format(prenda.precio);
-  textoPrendaElegida.textContent = `Elegida: ${describirPrenda(prenda)}`;
-
-  // Con una prenda de la lista no hace falta escribir el nombre
-  campoNombre.value = "";
-  marcarCampo(campoNombre, false);
-  contenedorCampoNombre.hidden = true;
-
-  // El precio cambió: el aviso anterior ya no corresponde, y el error del precio tampoco
-  ocultarMensaje();
-  marcarCampo(campoPrecio, false);
+  const nuevo = {
+    clave: armarClave(prenda, describirPrenda(prenda), prenda.precio),
+    prendaId: prenda.id,
+    nombre: describirPrenda(prenda),
+    precio: prenda.precio,
+    cantidad: 1,
+    precioLista: prenda.precio,
+  };
+  const error = agregarAlCarrito(nuevo);
+  if (error) {
+    mostrarErrores([error]);
+    return;
+  }
+  mostrarCarrito(); // también pone al día las marcas "× N" y la barra de abajo
+  ocultarAvisoCarrito();
+  mostrarAgregado(nuevo);
+  // El buscador NO se borra: para la misma prenda otra vez, Ana vuelve a tocar la tarjeta.
 });
 
 // ===== Catálogo (Día 08) =====
@@ -356,15 +390,14 @@ function coincide(prenda, busqueda) {
 }
 
 // Muestra solo las tarjetas que coinciden con lo que está escrito en el buscador.
-// No borra ni vuelve a crear tarjetas: solo las oculta (hidden), así la prenda elegida
-// sigue elegida aunque quede oculta.
+// No borra ni vuelve a crear tarjetas: solo las oculta (hidden).
 function filtrarPrendas() {
   const busqueda = normalizar(campoBuscar.value);
   const prendas = todasLasPrendas();
   let cantidadVisibles = 0;
 
   for (const tarjeta of contenedorPrendas.children) {
-    const id = tarjeta.querySelector("input").value;
+    const id = tarjeta.dataset.id; // Día 10: el id va en la tarjeta (ya no hay radio)
     const prenda = prendas.find((p) => p.id === id);
     const seMuestra = coincide(prenda, busqueda);
     tarjeta.hidden = !seMuestra;
@@ -387,6 +420,10 @@ function filtrarPrendas() {
 
 // Cada vez que Ana escribe o borra una letra, se filtra de nuevo (sin apretar Enter)
 campoBuscar.addEventListener("input", filtrarPrendas);
+
+// Día 10: al tocar el buscador, lo escrito queda marcado: la próxima búsqueda
+// lo reemplaza sin tener que borrar letra por letra.
+campoBuscar.addEventListener("focus", () => campoBuscar.select());
 
 // El buscador está dentro del formulario de venta: Enter ahí NO debe agregar al carrito
 campoBuscar.addEventListener("keydown", (evento) => {
@@ -635,6 +672,7 @@ function mostrarCarrito() {
 
   const estaVacio = carrito.length === 0;
   textoCarritoVacio.hidden = !estaVacio;
+  actualizarMarcasTarjetas(); // Día 10
   // Nueva compra también sirve para borrar un descuento aunque el carrito ya esté vacío
   botonNuevaCompra.disabled = estaVacio && descuentoVigente === 0 && !ventaConfirmada;
   // Día 09: se confirma solo si hay algo, no se confirmó ya y no se está enviando
@@ -651,6 +689,7 @@ function mostrarCarrito() {
   // El descuento se resta: lo mostramos con un signo menos (si hay algo que restar)
   textoMontoDescuento.textContent = textoDescuento(montoDescuento);
   textoTotal.textContent = formatoGuaranies.format(totalAPagar);
+  mostrarBarraCobrar(totalAPagar); // Día 10
 
   // Día 06: el comprobante recibe los MISMOS importes que se acaban de calcular,
   // así la pantalla de caja y el comprobante nunca pueden dar distinto.
@@ -737,6 +776,12 @@ function crearEdicionCantidad(renglon) {
   campo.value = renglon.cantidad;
   campo.setAttribute("aria-describedby", idError);
 
+  // Día 10: botones − y + al lado del número. Un toque cambia la cantidad en 1,
+  // sin escribir ni tocar "Cambiar". Usan cambiarCantidad(), la misma regla de siempre
+  // (por eso − no baja de 1: para sacar la prenda está "Quitar").
+  const botonMenos = crearBotonPaso(renglon, -1);
+  const botonMas = crearBotonPaso(renglon, +1);
+
   const botonCambiar = document.createElement("button");
   botonCambiar.type = "submit";
   botonCambiar.className = "cambiar";
@@ -781,9 +826,65 @@ function crearEdicionCantidad(renglon) {
     document.getElementById(idCampo).focus();
   });
 
-  form.append(etiqueta, campo, botonCambiar, nota);
+  form.append(etiqueta, botonMenos, campo, botonMas, botonCambiar, nota);
   return form;
 }
+
+// Día 10: arma el botón "−" (paso -1) o "+" (paso +1) de un renglón
+function crearBotonPaso(renglon, paso) {
+  const boton = document.createElement("button");
+  boton.type = "button";
+  boton.className = "paso";
+  boton.textContent = paso > 0 ? "+" : "−";
+  boton.setAttribute("aria-label", `${paso > 0 ? "Sumar" : "Restar"} 1 a ${renglon.nombre}`);
+  boton.disabled = paso < 0 && renglon.cantidad <= 1; // con 1, para sacarla está "Quitar"
+  boton.addEventListener("click", () => {
+    if (ventaBloqueada()) return; // Día 09
+    const resultado = cambiarCantidad(renglon.id, String(renglon.cantidad + paso));
+    if (resultado.error) {
+      mostrarAvisoCarrito(resultado.error);
+      return;
+    }
+    ocultarMensaje();
+    mostrarCarrito();
+    mostrarAvisoCarrito(`Cantidad cambiada: ${renglon.nombre} → ${renglon.cantidad}`);
+    // El renglón se volvió a dibujar: el foco vuelve al mismo botón para tocar seguido
+    document.getElementById(`cantidad-renglon-${renglon.id}`)
+      ?.parentElement.querySelectorAll("button.paso")[paso > 0 ? 1 : 0]?.focus();
+  });
+  return boton;
+}
+
+// ===== Barra para ir a cobrar (Día 10) =====
+// Queda fija abajo de la pantalla mientras hay algo en el carrito.
+// Muestra cuántas prendas y el total, y con un toque baja directo al carrito:
+// antes había que pasar a mano por todas las tarjetas y el formulario.
+const barraCobrar = document.getElementById("barra-cobrar");
+const textoBarraCobrar = document.getElementById("barra-cobrar-texto");
+
+// true mientras "Confirmar venta" se ve en la pantalla (ahí la barra sobra y lo taparía)
+let confirmarALaVista = false;
+
+function mostrarBarraCobrar(totalAPagar) {
+  let unidades = 0;
+  for (const renglon of carrito) unidades = unidades + renglon.cantidad;
+  barraCobrar.hidden = unidades === 0 || Boolean(ventaConfirmada) || confirmarALaVista;
+  textoBarraCobrar.textContent =
+    `${unidades} ${unidades === 1 ? "prenda" : "prendas"} · ${formatoGuaranies.format(totalAPagar)}`;
+}
+
+// IntersectionObserver avisa cuando "Confirmar venta" entra o sale de la pantalla
+new IntersectionObserver((entradas) => {
+  confirmarALaVista = entradas[0].isIntersecting;
+  mostrarBarraCobrar(calcularTotal(carrito) - calcularDescuento(calcularTotal(carrito), descuentoVigente));
+}).observe(botonConfirmarVenta);
+
+document.getElementById("ir-a-cobrar").addEventListener("click", () => {
+  // Con muchas prendas el carrito es largo: se baja hasta "Confirmar venta" (con el
+  // total justo arriba), que es lo que sigue. Para revisar renglones se sube un poco.
+  botonConfirmarVenta.scrollIntoView({ behavior: "smooth", block: "center" });
+  botonConfirmarVenta.focus({ preventScroll: true });
+});
 
 // ===== Avisos y errores =====
 
@@ -828,23 +929,22 @@ function ocultarMensaje() {
 
 // Deja el formulario listo para cargar otra prenda (no toca el carrito)
 function limpiarFormulario() {
-  formulario.reset(); // vacía los campos (también el buscador) y desmarca la prenda elegida
+  formulario.reset(); // vacía los campos (también el buscador)
   filtrarPrendas(); // Día 07: con el buscador vacío se vuelven a ver todas las prendas
-  textoPrendaElegida.textContent = TEXTO_SIN_PRENDA;
-  contenedorCampoNombre.hidden = false;
   for (const campo of [campoNombre, campoPrecio, campoCantidad]) {
     marcarCampo(campo, false);
   }
 }
 
-// Al presionar "Agregar al carrito" (o Enter)
+// Al presionar "Agregar al carrito" (o Enter).
+// Día 10: este formulario queda para lo que NO está en la lista (nombre y precio a mano).
+// Las prendas de la lista se suman tocando su tarjeta.
 formulario.addEventListener("submit", (evento) => {
   evento.preventDefault(); // evita que la página se recargue
   if (ventaBloqueada()) return; // Día 09: la venta ya se cobró
 
-  const prenda = prendaSeleccionada();
-  // El nombre solo se pide si no hay prenda elegida
-  const nombre = prenda ? { valor: describirPrenda(prenda) } : leerNombre(campoNombre.value);
+  const prenda = null; // a mano: no es una prenda de la lista
+  const nombre = leerNombre(campoNombre.value);
   const precio = leerEnteroPositivo(campoPrecio.value, CAMPO_PRECIO);
   const cantidad = leerEnteroPositivo(campoCantidad.value, CAMPO_CANTIDAD);
 

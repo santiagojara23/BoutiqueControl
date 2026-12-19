@@ -239,7 +239,20 @@ fieldset.lista-prendas {
   letter-spacing: normal;
   text-transform: none;
   cursor: pointer;
-  transition: border-color 0.15s, background 0.15s;
+  transition: border-color 0.15s, background 0.15s, transform 0.1s;
+  /* Día 10: la tarjeta ahora es un <button>: le sacamos el aspecto de botón grande */
+  width: 100%;
+  font-family: inherit;
+  font-weight: 400;
+  text-align: left;
+  color: var(--texto-claro);
+  touch-action: manipulation; /* sin la espera del doble toque para hacer zoom */
+  -webkit-tap-highlight-color: transparent; /* sin el rectángulo azul del celular: el aviso es la marca × N */
+}
+
+/* Día 10: al tocar, la tarjeta se achica un instante (se nota que tomó el toque) */
+.tarjeta-prenda:active {
+  transform: scale(0.97);
 }
 
 .tarjeta-prenda:hover {
@@ -282,21 +295,12 @@ fieldset.lista-prendas {
 .prenda-stock {
   grid-column: 2;
   min-width: 0;
-  padding-right: 18px; /* lugar para la tilde de la prenda elegida */
-}
-
-/* El radio queda oculto a la vista, pero sigue funcionando con teclado y lectores de pantalla */
-.tarjeta-prenda input {
-  position: absolute;
-  opacity: 0;
-  width: 1px;
-  height: 1px;
-  pointer-events: none;
 }
 
 .prenda-nombre {
   font-weight: 900;
   color: #ffffff;
+  padding-right: 40px; /* Día 10: lugar para la marca "× N" */
 }
 
 /* Talle y color: lo que diferencia dos jeans con el mismo nombre */
@@ -329,30 +333,33 @@ fieldset.lista-prendas {
   color: var(--rojo);
 }
 
-/* Prenda elegida: borde celeste, fondo más claro y una tilde */
-.tarjeta-prenda:has(input:checked) {
+/* Día 10: prenda que ya está en el carrito: borde celeste, fondo más claro
+   y la marca "× N" arriba a la derecha con cuántas van */
+.tarjeta-prenda.en-carrito {
   border-color: var(--celeste);
   background: rgba(95, 211, 230, 0.14);
 }
 
-.tarjeta-prenda:has(input:checked)::after {
-  content: "✓";
+.prenda-en-carrito {
   position: absolute;
-  top: 8px;
-  right: 10px;
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  font-size: 0.8rem;
+  top: 6px;
+  right: 6px;
+  min-width: 34px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 0.9rem;
   font-weight: 900;
+  text-align: center;
   color: var(--azul-noche);
   background: var(--celeste);
 }
 
-/* Al moverse con el teclado (Tab y flechas) se ve qué tarjeta tiene el foco */
-.tarjeta-prenda:has(input:focus-visible) {
+.prenda-en-carrito[hidden] {
+  display: none;
+}
+
+/* Al moverse con el teclado (Tab) se ve qué tarjeta tiene el foco */
+.tarjeta-prenda:focus-visible {
   outline: 3px solid #ffffff;
   outline-offset: 2px;
 }
@@ -621,6 +628,65 @@ button.aplicar {
 button.cambiar:hover,
 button.aplicar:hover {
   background: rgba(95, 211, 230, 0.12);
+}
+
+/* Día 10: botones − y + de la cantidad, grandes para tocarlos con el dedo */
+button.paso {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  font-size: 1.4rem;
+  line-height: 1;
+  border: 2px solid var(--celeste);
+  color: var(--celeste);
+  background: transparent;
+  touch-action: manipulation;
+}
+
+button.paso:disabled {
+  border-color: var(--azul-borde);
+  color: var(--azul-borde);
+}
+
+.renglon-edicion input {
+  text-align: center;
+}
+
+/* ----- Barra fija para ir a cobrar (Día 10) ----- */
+.barra-cobrar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+  font-weight: 900;
+  color: #ffffff;
+  background: var(--azul-noche);
+  border-top: 2px solid var(--celeste);
+  box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.35);
+}
+
+.barra-cobrar[hidden] {
+  display: none;
+}
+
+.barra-cobrar span {
+  flex: 1;
+}
+
+.barra-cobrar button {
+  flex: none;
+  padding: 12px 18px;
+}
+
+/* Lugar abajo para que la barra no tape el final de la página */
+body:has(.barra-cobrar:not([hidden])) {
+  padding-bottom: 80px;
 }
 
 /* Nota del renglón: error (rojo) o cambio sin guardar (amarillo). Ocupa toda la fila. */
@@ -971,7 +1037,6 @@ button:disabled {
 
   .prenda-nombre {
     font-size: 0.95rem;
-    padding-right: 22px; /* lugar para la tilde de la prenda elegida */
   }
 
   .prenda-detalle {
@@ -1196,6 +1261,7 @@ button:disabled {
   .alta-prenda,
   .catalogo,
   .carrito,
+  .barra-cobrar,
   .pie,
   .comprobante button {
     display: none;

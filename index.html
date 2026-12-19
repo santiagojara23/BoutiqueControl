@@ -75,8 +75,8 @@
           <p id="resultados-busqueda" class="resultados-busqueda" aria-live="polite" hidden></p>
           <!-- Día 07: estas tarjetas son los RESULTADOS: app.js oculta las que no coinciden -->
           <div id="prendas" class="prendas"></div>
-          <!-- Muestra en texto cuál prenda está elegida ahora -->
-          <p id="prenda-elegida" class="prenda-elegida" aria-live="polite">Ninguna prenda elegida. Podés escribir el nombre y el precio a mano.</p>
+          <!-- Día 10: cómo se usa la lista (cada toque en una tarjeta suma 1 al carrito) -->
+          <p class="prenda-elegida">Tocá una prenda para sumarla al carrito: cada toque suma 1. Si no está en la lista, cargala a mano abajo.</p>
         </fieldset>
 
         <!-- Nombre a mano (Día 03): solo se muestra si no hay prenda elegida, para algo que no está en la lista -->
@@ -184,7 +184,7 @@
     </section>
 
     <!-- Carrito (Día 03): la lista de renglones la arma app.js desde el array "carrito" -->
-    <section class="tarjeta carrito" aria-labelledby="titulo-carrito">
+    <section id="carrito" class="tarjeta carrito" aria-labelledby="titulo-carrito">
       <h2 id="titulo-carrito">Carrito</h2>
       <ul id="renglones" class="renglones"></ul>
       <p id="carrito-vacio" class="carrito-vacio">El carrito está vacío.</p>
@@ -311,6 +311,13 @@
       <span>Boutique · Mostrador</span>
       <span>Datos ficticios · Versión <span id="version-app"></span></span>
     </footer>
+  </div>
+
+  <!-- Día 10: barra fija abajo, con lo que lleva la clienta y un botón para ir a cobrar.
+       La llena mostrarBarraCobrar() en app.js; está oculta mientras el carrito está vacío. -->
+  <div id="barra-cobrar" class="barra-cobrar" hidden>
+    <span id="barra-cobrar-texto" aria-live="polite"></span>
+    <button type="button" id="ir-a-cobrar" class="principal">Ir a cobrar</button>
   </div>
 
   <!-- Día 09: versión, librería de Supabase, conexión con la nube y la caja -->
