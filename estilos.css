@@ -209,35 +209,6 @@ fieldset.lista-prendas {
   font-size: 1.1rem;
 }
 
-/* ----- Botones de categoría (Día 10) ----- */
-.categorias {
-  display: flex;
-  flex-wrap: wrap; /* todos a la vista, sin desplazar de costado */
-  gap: 8px;
-  margin: 12px 0 14px;
-}
-
-button.categoria {
-  flex: none;
-  padding: 10px 14px;
-  font-size: 0.85rem;
-  font-weight: 700;
-  letter-spacing: normal;
-  text-transform: none;
-  border: 2px solid var(--azul-borde);
-  border-radius: 999px;
-  color: var(--texto-claro);
-  background: transparent;
-  touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
-}
-
-button.categoria[aria-pressed="true"] {
-  border-color: var(--celeste);
-  color: var(--azul-noche);
-  background: var(--celeste);
-}
-
 .resultados-busqueda {
   margin: 0 0 10px;
   font-size: 0.95rem;

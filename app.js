@@ -288,7 +288,6 @@ function crearTarjetasPrendas() {
   for (const prenda of todasLasPrendas()) {
     contenedorPrendas.append(crearTarjetaPrenda(prenda));
   }
-  crearBotonesCategoria(); // Día 10
   filtrarPrendas();
 }
 
@@ -385,46 +384,9 @@ function normalizar(texto) {
 
 // ¿La prenda coincide con lo buscado? Se busca en el nombre, el talle y el color.
 // Una búsqueda vacía coincide con todas.
-// Día 10: además, si hay una categoría elegida, la prenda tiene que ser de esa categoría.
 function coincide(prenda, busqueda) {
-  if (categoriaElegida !== null && prenda.categoria !== categoriaElegida) return false;
   const textoPrenda = normalizar(`${prenda.nombre} talle ${prenda.talle} ${prenda.color}`);
   return textoPrenda.includes(busqueda);
-}
-
-// ===== Categorías (Día 10) =====
-// Escribir en el buscador era lo más lento: tocar el campo, esperar el teclado, escribir.
-// Con un botón por categoría, un solo toque deja a la vista 1 a 5 tarjetas.
-const contenedorCategorias = document.getElementById("categorias");
-
-// null = todas las categorías; si no, el nombre de la categoría elegida (ej: "Blusa")
-let categoriaElegida = null;
-
-// Arma un botón por categoría (sin repetir, en orden alfabético) y uno de "Todas".
-// Se vuelve a llamar cuando llegan prendas de la nube (puede haber una categoría nueva).
-function crearBotonesCategoria() {
-  const categorias = [...new Set(todasLasPrendas().map((p) => p.categoria))]
-    .sort((a, b) => a.localeCompare(b, "es"));
-  if (categoriaElegida !== null && !categorias.includes(categoriaElegida)) {
-    categoriaElegida = null; // la categoría ya no existe
-  }
-  contenedorCategorias.innerHTML = "";
-  for (const categoria of [null, ...categorias]) {
-    const boton = document.createElement("button");
-    boton.type = "button";
-    boton.className = "categoria";
-    boton.textContent = categoria === null ? "Todas" : categoria;
-    boton.setAttribute("aria-pressed", String(categoria === categoriaElegida));
-    boton.addEventListener("click", () => {
-      categoriaElegida = categoria;
-      campoBuscar.value = ""; // el botón reemplaza lo escrito: busca en toda la categoría
-      for (const b of contenedorCategorias.children) {
-        b.setAttribute("aria-pressed", String(b === boton));
-      }
-      filtrarPrendas();
-    });
-    contenedorCategorias.append(boton);
-  }
 }
 
 // Muestra solo las tarjetas que coinciden con lo que está escrito en el buscador.
@@ -443,7 +405,6 @@ function filtrarPrendas() {
   }
 
   // Aviso de resultados: solo cuando hay algo escrito
-  // (con una categoría elegida no hace falta: los botones ya muestran cuál está activa)
   if (busqueda === "") {
     textoResultados.hidden = true;
     textoResultados.textContent = "";
@@ -457,17 +418,8 @@ function filtrarPrendas() {
   }
 }
 
-// Cada vez que Ana escribe o borra una letra, se filtra de nuevo (sin apretar Enter).
-// Día 10: al escribir se vuelve a "Todas": lo escrito se busca en todas las categorías.
-campoBuscar.addEventListener("input", () => {
-  if (categoriaElegida !== null) {
-    categoriaElegida = null;
-    for (const b of contenedorCategorias.children) {
-      b.setAttribute("aria-pressed", String(b.textContent === "Todas"));
-    }
-  }
-  filtrarPrendas();
-});
+// Cada vez que Ana escribe o borra una letra, se filtra de nuevo (sin apretar Enter)
+campoBuscar.addEventListener("input", filtrarPrendas);
 
 // Día 10: al tocar el buscador, lo escrito queda marcado: la próxima búsqueda
 // lo reemplaza sin tener que borrar letra por letra.
@@ -930,7 +882,7 @@ new IntersectionObserver((entradas) => {
 document.getElementById("ir-a-cobrar").addEventListener("click", () => {
   // Con muchas prendas el carrito es largo: se baja hasta "Confirmar venta" (con el
   // total justo arriba), que es lo que sigue. Para revisar renglones se sube un poco.
-  botonConfirmarVenta.scrollIntoView({ block: "center" }); // salto directo: la animación con la página larga tardaba
+  botonConfirmarVenta.scrollIntoView({ behavior: "smooth", block: "center" });
   botonConfirmarVenta.focus({ preventScroll: true });
 });
 
