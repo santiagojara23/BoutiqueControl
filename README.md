@@ -12,6 +12,7 @@ Clienta: Ana Lucía (boutique). Datos ficticios.
 - **Desafío 07:** buscador de prendas mientras se escribe, y alta de prendas nuevas con foto (quedan guardadas al recargar).
 - **Desafío 08:** catálogo: una tabla con cada variante (modelo, categoría, talle, color, precio, SKU, código de barras, stock mínimo y stock de demostración).
 - **Desafío 09:** ventas en la nube (Supabase): un solo stock para la computadora y el celular, que se actualiza solo; historial de ventas; app instalable desde Chrome y versiones nuevas sin reinstalar.
+- **Desafío 10:** la misma venta de 12 prendas en la mitad del tiempo (de 2:00 a 0:57): tocar la tarjeta suma al carrito, botones − y + y una barra para ir a cobrar.
 
 ## Cómo abrirla
 Desde el día 09 la caja se usa desde su dirección en internet, **https://boutiquecontrol.santiagojara23.workers.dev**, y pide iniciar sesión. Se puede instalar como app desde Chrome (ver «Desafío 09»).
@@ -526,6 +527,95 @@ Contra la base real, con dos equipos a la vez (PC 1100 px y celular Pixel 7), co
 | Sin internet al abrir | Abrir la app sin conexión | Abre igual (desde el equipo) | ✅ | — |
 | Versión nueva | Instalada la 9.0.0 → se publica la 9.0.1 | Aviso «Hay una versión nueva» → Actualizar → «Versión 9.0.1», misma sesión, mismo stock y mismo historial | ✅ | `05-version-9.0.0.png`, `06-aviso-version-nueva.png`, `07-version-9.0.1.png` |
 | Código clave | Las líneas que hacen la venta segura | — | — | `08-lineas-clave-del-codigo.png` |
+| Consola | Todas las pruebas | Sin errores de JavaScript | ✅ | — |
+
+## Desafío 10: la misma venta en la mitad del tiempo
+
+### El pedido
+Hacer **la misma venta en la mitad del tiempo o menos**, sin perder exactitud. La venta tiene 12 prendas distintas y se cronometra desde la venta vacía hasta que se abre el PDF del comprobante. Primero se graba el «antes» con el programa como estaba. Después se elige qué mejorar, se programa y se graba el «después» con las mismas prendas, el mismo orden, las mismas cantidades y el mismo celular.
+
+### Preparación (no cuenta en el tiempo)
+- **30 prendas de prueba** con nombres distintos: blusas, remeras, vestidos, polleras, medias, bombachas, anatómicos, abrigos, accesorios, etc. Todas tienen 20 unidades. Están en `supabase/prendas-prueba-d10.sql`; si se corre `reiniciar_demo()`, se vuelven a cargar con ese archivo.
+- **Fotos:** son dibujos propios, hechos con `herramientas/dibujar_fotos_d10.py`, con el mismo estilo que las de los jeans. No tienen derechos de terceros.
+- **Tarjetas en el celular (versión 9.0.2):** la foto va grande arriba y los datos abajo. Antes el texto quedaba apretado y el precio se salía de la tarjeta. Es un cambio de cómo se ve, no de los pasos para vender, y con esta versión se grabó el «antes».
+
+### Las 12 prendas de la venta
+| # | Prenda | Cant. | Importe |
+|---|---|---|---|
+| 1 | Blusa Seda · Talle S · Marfil | 1 | Gs. 140.000 |
+| 2 | Remera Básica · Talle M · Negro | 2 | Gs. 90.000 |
+| 3 | Vestido Floreado · Talle M · Azul | 1 | Gs. 230.000 |
+| 4 | Pollera Plisada · Talle M · Beige | 1 | Gs. 120.000 |
+| 5 | Short Jean · Talle 36 · Azul | 1 | Gs. 115.000 |
+| 6 | Medias Soquete x3 · Talle Única · Surtido | 2 | Gs. 50.000 |
+| 7 | Bombacha Encaje · Talle S · Negro | 3 | Gs. 84.000 |
+| 8 | Anatómico Nocturno · Talle Única · Blanco | 2 | Gs. 36.000 |
+| 9 | Pijama Corto · Talle M · Lila | 1 | Gs. 105.000 |
+| 10 | Buzo Canguro · Talle L · Azul marino | 1 | Gs. 150.000 |
+| 11 | Gorra Visera · Talle Única · Negro | 1 | Gs. 50.000 |
+| 12 | Bikini Triángulo · Talle M · Turquesa | 1 | Gs. 125.000 |
+| | **Total (17 unidades, sin descuento)** | **17** | **Gs. 1.295.000** |
+
+### Dónde se perdía tiempo
+Antes, por **cada** prenda había que hacer 6 pasos:
+1. Buscarla.
+2. Tocar la tarjeta para elegirla.
+3. **Bajar** hasta «Cantidad».
+4. Escribir la cantidad, aunque fuera 1.
+5. Tocar «Agregar al carrito».
+6. **Volver a subir** hasta el buscador.
+
+Con las tarjetas nuevas, más altas, la lista ocupa mucho y el ir y venir era lo más lento. Al final también había que bajar por toda la lista para llegar a «Confirmar venta».
+
+### Qué se cambió (versión 10)
+- **Tocar la tarjeta suma 1 al carrito.** Tocarla otra vez suma otra: Bombacha Encaje × 3 son 3 toques. Ya no hay que bajar, escribir la cantidad ni tocar «Agregar».
+- **Marca «× N» en la tarjeta**, con cuántas hay en el carrito, para ver que el toque funcionó sin ir al carrito.
+- **Botones − y + en cada renglón del carrito**, para corregir una cantidad con un toque.
+- **Barra fija abajo** con «17 prendas · Gs. 1.295.000» y el botón **Ir a cobrar**, que baja directo a «Confirmar venta». La barra se esconde cuando «Confirmar venta» ya está a la vista y cuando la venta está cobrada.
+- **Buscador:** al tocarlo, lo escrito queda marcado y lo nuevo lo reemplaza, sin borrar letra por letra.
+- El formulario de abajo queda para lo que **no** está en la lista (nombre y precio a mano).
+
+### Resultado
+| Video | Versión | Tiempo | Pasos por prenda |
+|---|---|---|---|
+| Antes | 9.0.2 | **2:00** | 6 (buscar, elegir, bajar, cantidad, Agregar, subir) |
+| Después, primer intento | 10.0.0 | 1:06 | 2 (buscar y tocar; 1 toque más por cada unidad extra) |
+| **Después** | 10.1.1 | **0:57** | 2, buscando con 2 o 3 letras |
+
+**Ahorro: 63 segundos, el 52 % del tiempo.** La meta era 1:00 o menos.
+
+En el primer intento (1:06) faltaban 6 segundos, y lo más lento era escribir en el buscador. Se probaron **botones de categoría** (versión 10.1.0), pero en el celular resultaron más lentos que escribir y se sacaron (versión 10.1.1). Lo que sí funcionó fue **escribir menos letras**: el buscador encuentra cualquier parte del nombre, sin tildes ni mayúsculas, así que con «enc» aparece solo Bombacha Encaje. Las palabras que dejan una sola tarjeta para cada prenda de la venta son: sed, bas, fl, pli, sh, so, enc, noc, pij, bu, gor, bi.
+
+### Decisiones para confirmar con Ana en la demostración
+- **Precio especial para una prenda de la lista:** antes se elegía la tarjeta y se cambiaba el precio en el formulario. Ahora la tarjeta suma al precio de lista. Para un precio especial se carga a mano, con el nombre y el precio, y va en un renglón aparte, como siempre. ¿Le sirve así a Ana, o lo usa seguido?
+- **Tocar de más:** cada toque suma 1. Si se toca una vez de más, se corrige con − en el carrito. La marca «× N» de la tarjeta ayuda a notarlo.
+
+### Cómo funciona por dentro
+- `crearTarjetaPrenda(prenda)`: la tarjeta ahora es un `<button>` con `data-id` (antes era un `<label>` con un radio).
+- `contenedorPrendas.addEventListener("click", …)`: **un solo escuchador** para todas las tarjetas. Con `evento.target.closest(".tarjeta-prenda")` sabe qué tarjeta se tocó. Así sigue funcionando cuando la nube vuelve a dibujar las tarjetas.
+- La prenda se suma con `agregarAlCarrito(nuevo)`, **la misma función de siempre**: si ya hay un renglón con la misma clave (prenda y precio), sube su cantidad en vez de crear otro. Por eso el total y el comprobante salen de las mismas cuentas de antes.
+- `crearBotonPaso(renglon, paso)`: los botones − y + llaman a `cambiarCantidad()`, la misma regla del día 04. Por eso − no baja de 1 y para sacar la prenda está «Quitar».
+- `unidadesEnCarrito()` y `actualizarMarcasTarjetas()`: arman las marcas «× N» desde el carrito, cada vez que se llama a `mostrarCarrito()`.
+- `mostrarBarraCobrar()` y un `IntersectionObserver`: muestran u ocultan la barra según lo que hay en el carrito y si «Confirmar venta» ya se ve en pantalla.
+- `coincide()` y `normalizar()` (día 07): por eso alcanza con escribir parte del nombre.
+
+### Pruebas del día 10
+Hechas con Playwright en un Pixel 7 simulado, contra la base real y contra la página publicada.
+
+| Caso | Qué se hizo | Resultado esperado | ¿Bien? | Captura |
+|---|---|---|---|---|
+| Venta de 12 prendas | Buscar con 2 o 3 letras y tocar la tarjeta (29 toques en total) | Cada palabra deja 1 sola tarjeta; cada tarjeta muestra su «× N» | ✅ | `01-tocar-tarjeta-suma-x3.png` |
+| Barra | Después de cargar | «17 prendas · Gs. 1.295.000»; con el carrito vacío no aparece | ✅ | `02-barra-ir-a-cobrar.png` |
+| Ir a cobrar | Tocar «Ir a cobrar» | «Confirmar venta» y el total quedan a la vista | ✅ | `03-ir-a-cobrar-total-y-confirmar.png` |
+| Exactitud | Revisar el carrito | 12 renglones en orden, con la prenda, la cantidad y el precio pedidos; total Gs. 1.295.000 | ✅ | — |
+| − y + | + en Bombacha Encaje, después − | 3 → 4 (Gs. 1.323.000) → 3 (Gs. 1.295.000); la tarjeta acompaña | ✅ | `04-carrito-botones-menos-mas.png` |
+| − con 1 | Renglón con cantidad 1 | − desactivado: para sacarla está «Quitar» | ✅ | — |
+| A mano | «Arreglo de ruedo» Gs. 10.000 × 1, y después Quitar | Se suma (1.305.000) y se saca (1.295.000) como antes | ✅ | — |
+| Comprobante | Mirar el comprobante | 12 filas y el mismo total que la caja | ✅ | `05-comprobante-12-prendas-1295000.png` |
+| Venta en la nube | Confirmar | «Venta N° X confirmada»; en la nube, 12 renglones con las mismas cantidades y total 1.295.000; el stock de cada una bajó exactamente lo vendido | ✅ | — |
+| Después de cobrar | Tocar una tarjeta con la venta ya confirmada | No cambia el carrito; la barra se oculta | ✅ | — |
+| Versión | Pie de la página | «Versión 10.1.1» | ✅ | `06-version-10.1.1.png` |
+| Código clave | Las líneas que hacen la venta más rápida | — | — | `07-lineas-clave-del-codigo.png` |
 | Consola | Todas las pruebas | Sin errores de JavaScript | ✅ | — |
 
 ## Pruebas realizadas (día 01)
