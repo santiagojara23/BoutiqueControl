@@ -1249,23 +1249,26 @@ body:not([data-pestana="venta"]) .barra-cobrar {
   display: none;
 }
 
-/* Las pestañas quedan pegadas arriba al bajar; en el celular se deslizan de costado */
+/* Las 6 pestañas se ven siempre: si no entran en una fila, pasan a la siguiente
+   (antes se deslizaban de costado y "Venta" o "Proveedores" quedaban escondidas) */
 .pestanas {
-  position: sticky;
-  top: 0;
-  z-index: 5;
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
-  margin: 0 -20px 20px;
-  padding: 10px 20px;
-  overflow-x: auto;
-  background: var(--azul-noche);
+  margin: 0 0 20px;
+  padding: 0 0 14px;
   border-bottom: 1px solid var(--azul-borde);
-  scrollbar-width: none;
 }
 
-.pestanas::-webkit-scrollbar {
-  display: none;
+/* En la compu quedan pegadas arriba al bajar (en el celular ocuparían media pantalla) */
+@media (min-width: 761px) {
+  .pestanas {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    padding-top: 10px;
+    background: var(--azul-noche);
+  }
 }
 
 .pestana {
@@ -1277,6 +1280,11 @@ body:not([data-pestana="venta"]) .barra-cobrar {
   border: 1px solid var(--azul-borde);
   border-radius: 999px;
   white-space: nowrap;
+}
+
+/* Sin animación: en el celular el color quedaba a mitad de camino al tocar */
+.pestana {
+  transition: none;
 }
 
 .pestana[aria-pressed="true"] {
@@ -1541,11 +1549,10 @@ fieldset.renglon-compra {
   top: 12px;
   right: 4px;
   color: var(--celeste);
-  transition: transform 0.15s;
 }
 
 .compra-item[open] summary::after {
-  transform: rotate(90deg);
+  content: "▾";
 }
 
 .compra-item .tabla-detalle-compra {

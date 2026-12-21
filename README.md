@@ -13,6 +13,7 @@ Clienta: Ana Lucía (boutique). Datos ficticios.
 - **Desafío 08:** catálogo: una tabla con cada variante (modelo, categoría, talle, color, precio, SKU, código de barras, stock mínimo y stock de demostración).
 - **Desafío 09:** ventas en la nube (Supabase): un solo stock para la computadora y el celular, que se actualiza solo; historial de ventas; app instalable desde Chrome y versiones nuevas sin reinstalar.
 - **Desafío 10:** la misma venta de 12 prendas en la mitad del tiempo (de 2:00 a 0:57): tocar la tarjeta suma al carrito, botones − y + y una barra para ir a cobrar.
+- **Desafío 11:** compras a proveedores que suben el stock (todo o nada, sin repetir), proveedores, historial de compras con filtros, alertas de reposición y pestañas.
 
 ## Cómo abrirla
 Desde el día 09 la caja se usa desde su dirección en internet, **https://boutiquecontrol.santiagojara23.workers.dev**, y pide iniciar sesión. Se puede instalar como app desde Chrome (ver «Desafío 09»).
@@ -21,11 +22,13 @@ Para probarla en la computadora sin publicar: `python3 -m http.server 8765` en e
 ## Archivos
 - `index.html`: estructura de la página (campos, botones, zona de resultado).
 - `estilos.css`: diseño visual.
+- `compras.js`: pestañas, proveedores, compras, historial de compras y alertas (ver «Desafío 11»).
+- `supabase/migracion-dia-11.sql`: tablas de proveedores y compras, y la compra todo-o-nada (día 11; se corre después de `esquema.sql`).
 - `supabase/esquema.sql`: la base en la nube (día 09): tablas, las 7 variantes de fábrica, permisos y la venta todo-o-nada. Reemplaza a `prendas.js`.
 - `nube.js`, `version.js`, `sw.js`, `manifest.webmanifest`, `_headers`, `iconos/` y `vendor/`: conexión con la nube, versión, instalación como app y publicación (ver «Desafío 09»).
 - `fotos/`: una foto por cada prenda de fábrica (dibujos propios, sin derechos de terceros ni marcas de agua). Desde el día 09, las prendas nuevas se dan de alta desde la página y se guardan en la nube.
 - `app.js`: arma las tarjetas de prendas, filtra con el buscador, da de alta prendas nuevas con foto, carga el precio, valida, maneja el carrito (agregar, juntar, cambiar cantidad, quitar, total, descuento), lo muestra en pantalla, arma el comprobante y maneja los botones.
-- `evidencias/`: capturas de las pruebas del día 01. Las de cada día siguiente están en `evidencias/dia-02/`, `evidencias/dia-03/`, `evidencias/dia-04/`, `evidencias/dia-05/`, `evidencias/dia-06/`, `evidencias/dia-07/`, `evidencias/dia-08/` y `evidencias/dia-09/`.
+- `evidencias/`: capturas de las pruebas del día 01. Las de cada día siguiente están en `evidencias/dia-02/`, `evidencias/dia-03/`, `evidencias/dia-04/`, `evidencias/dia-05/`, `evidencias/dia-06/`, `evidencias/dia-07/`, `evidencias/dia-08/`, `evidencias/dia-09/`, `evidencias/dia-10/` y `evidencias/dia-11/`.
 - `estudio/`: registro de estudio de cada desafío.
 
 ## Reglas
@@ -617,6 +620,131 @@ Hechas con Playwright en un Pixel 7 simulado, contra la base real y contra la p�
 | Versión | Pie de la página | «Versión 10.1.1» | ✅ | `06-version-10.1.1.png` |
 | Código clave | Las líneas que hacen la venta más rápida | — | — | `07-lineas-clave-del-codigo.png` |
 | Consola | Todas las pruebas | Sin errores de JavaScript | ✅ | — |
+
+## Desafío 11: compras, proveedores y reposición de mercadería
+
+### El pedido
+Hasta el día 10 el stock solo **bajaba** con las ventas. Ana necesita cargar la mercadería que le llega:
+- **Proveedores:** nombre o razón social, RUC, teléfono, contacto comercial y observaciones.
+- **Compras:** proveedor, fecha, factura y varias prendas, cada una con cantidad, costo unitario y subtotal, más el total.
+- Al confirmar, el stock **sube** en la prenda que ya existe (5 + 10 = 15). Nunca se crea una prenda repetida.
+- **Historial de compras** con filtros por fecha, proveedor, producto y factura, y el detalle de cada compra.
+- **Alertas de reposición:** prendas agotadas y prendas en el stock mínimo, con colores.
+- Todo queda en Supabase y se ve en tiempo real en todos los equipos. No se aceptan cantidades negativas, compras repetidas ni compras a medias, y no se pierde nada de lo que ya funcionaba ni ningún dato.
+
+### Cómo se usa (versión 11.0.0)
+Arriba hay **pestañas**: Venta · Compra · Inventario · Proveedores · Historial ventas · Historial compras. En el celular pasan a dos o tres filas, para que se vean todas sin deslizar.
+
+1. **Proveedores:** se carga el proveedor una sola vez. El RUC va con guion y dígito verificador (80012345-6) y no se puede repetir.
+2. **Compra:** se elige el proveedor, la fecha (hoy por defecto, no se aceptan fechas futuras) y el número de factura. Después se agrega cada prenda que llegó, con cantidad y costo unitario. La tabla muestra el subtotal y **cómo va a quedar el stock** (por ejemplo «5 → 15»). Al final se toca **Confirmar compra**.
+3. **Inventario:** arriba están las **alertas**: rojo para agotada, amarillo para «en el mínimo o por debajo». Cada alerta tiene el botón **Reponer**, que abre Compra con esa prenda ya elegida. La pestaña muestra cuántas alertas hay, en rojo si alguna está agotada. El catálogo pinta las filas con los mismos colores. Debajo sigue el alta de prendas nuevas.
+4. **Historial compras:** filtros Desde/Hasta, Proveedor, Producto (por ejemplo «jean 38») y Factura (alcanzan los últimos números, con o sin guiones). Al tocar una compra se abre su detalle.
+
+El botón del carrito que antes decía «Nueva compra» (para la próxima clienta) ahora dice **«Nueva venta»**, para no confundirlo con las compras a proveedores.
+
+### Las tablas y cómo se relacionan
+```
+proveedores                 compras                          compra_renglones              prendas (día 09)
+───────────                 ───────                          ────────────────              ────────────────
+id  (PK) ◄─────────────┐    numero (PK) ◄──────────────┐     id (PK)                  ┌──► id (PK)
+nombre                 └─── proveedor (FK)             └──── compra (FK)              │    nombre, talle, color
+ruc (único)                 id_operacion (único)             prenda_id (FK) ──────────┘    stock  ◄── sube con la compra
+telefono, contacto          fecha, factura                   cantidad, costo_unitario      stock_minimo
+observaciones               total, usuario                   subtotal
+                            único (proveedor, factura)       único (compra, prenda_id)
+```
+- **PK (clave primaria):** identifica cada fila. La pone la base (`generated always as identity`), no la pantalla.
+- **FK (clave foránea):** `compras.proveedor` apunta a un proveedor que existe, y `compra_renglones.prenda_id` a una prenda que existe. Por eso una compra **no puede crear** una prenda nueva ni usar un proveedor inventado: la base lo rechaza.
+- **Una compra, muchos renglones:** es la misma forma que ventas y venta_renglones (día 09).
+- **Reglas en la base** (`check` y `unique`): cantidad y costo mayores a 0, RUC con formato válido, RUC único, factura única por proveedor y una sola línea por prenda en cada compra.
+
+### Qué pasa cuando Ana confirma una compra (JavaScript ↔ Supabase)
+1. **Pantalla (`compras.js`):** revisa proveedor, fecha, factura y que haya prendas. Si algo falta, lo dice y **no manda nada**.
+2. Arma un **`id_operacion`**, un identificador único de ese intento, con `crypto.randomUUID()`. Mientras la compra no cambie, se reusa el mismo.
+3. **`nube.js` → `registrarCompraNube()`** llama con `clienteNube.rpc("registrar_compra", …)` a una **función de la base**. Viaja por internet como un pedido HTTP, con la sesión de Ana.
+4. **En la base (`registrar_compra`, una sola transacción):**
+   1. ¿Hay sesión?
+   2. ¿Ya existe ese `id_operacion`? Si existe, devuelve la compra de antes y no hace nada más (**idempotencia**).
+   3. ¿El proveedor existe, la fecha no es futura y la factura no está repetida?
+   4. Revisa **todos** los renglones: que la prenda exista, que la cantidad esté entre 1 y 10.000, que el costo sea mayor a 0 y que no haya prendas repetidas.
+   5. Recién entonces hace un **INSERT** en compras, un **INSERT** en compra_renglones y un **UPDATE** de prendas con `stock = stock + cantidad`.
+   6. Si cualquier paso falla, Postgres **deshace todo**: ni la compra ni el stock cambian.
+5. La base responde `{ numero, total, repetida }`. La pantalla muestra «Compra N° 3 confirmada… Stock: Bombacha Encaje 5 → 15…» y vuelve a leer los datos.
+6. **Tiempo real:** al cambiar `prendas` y `compras`, Supabase avisa a todos los equipos conectados con `escucharCambios()`. Cada uno vuelve a leer y se actualizan el stock, las alertas y el historial **sin recargar**.
+
+**¿INSERT o UPDATE?** La compra y sus renglones son datos **nuevos**: INSERT. El stock es un dato que **ya existe** y cambia: UPDATE de la misma fila. Por eso la Bombacha Encaje sigue siendo una sola prenda, con 15.
+
+**¿Por qué una función y no varios pedidos desde JavaScript?** Si la pantalla mandara primero la compra y después cada UPDATE, un corte de internet en el medio dejaría la compra a medias. Además, la app **no tiene permiso** de cambiar el stock directamente; las reglas RLS del día 09 lo impiden. La única puerta es la función, que hace todo o nada.
+
+### La migración (sin perder datos)
+`supabase/migracion-dia-11.sql` se corrió **una vez** en el SQL Editor de Supabase, después de `esquema.sql`.
+- Solo **agrega**: tres tablas, sus reglas RLS, la función `registrar_compra` y el aviso en tiempo real.
+- **No borra ni cambia** prendas, ventas ni stock. Usa `create table if not exists` y `drop policy if exists`, y va entre `begin; … commit;`: si algo falla, no queda nada a medias.
+- Se puede correr dos veces sin romper nada (se probó).
+- También actualiza `reiniciar_demo()`: ahora vacía las compras junto con las ventas, pero deja los proveedores.
+- Antes de usarla en la base real, se probó en un Postgres 16 local con las mismas reglas. Se contaron las prendas, las ventas y el stock total antes y después de migrar, y quedaron iguales: 37 prendas, 1 venta, 619 unidades.
+
+### Decisiones para confirmar con Ana en la demostración
+- **Misma prenda dos veces en una compra:** se juntan en un solo renglón (se suman las cantidades) y queda el **último costo** escrito. ¿Le pasa que la misma prenda viene con dos costos distintos en una factura?
+- **Factura:** se guarda en mayúsculas y sin espacios de más. La misma factura del **mismo** proveedor no se puede cargar dos veces; con otro proveedor sí, porque cada proveedor numera sus facturas.
+- **Compras confirmadas no se editan ni se borran,** igual que las ventas. Si hubo un error, por ahora se corrige con otra compra o con el SQL Editor. ¿Necesita «anular compra»? Sería otro desafío, con su propio control.
+- **Costo:** se guarda en cada compra, pero todavía no cambia el precio de venta ni calcula ganancia. ¿Lo quiere ver más adelante?
+- **Alerta «bajo»:** aparece cuando el stock es **igual o menor** al mínimo. Con mínimo 2 y quedan 2, ya avisa.
+
+### Cómo funciona por dentro
+- `compras.js` (nuevo):
+  - `mostrarPestana()`;
+  - proveedores: `formProveedor` y `mostrarProveedores()`;
+  - compra: `formCompra` (agregar renglón), `mostrarRenglonesCompra()`, `idOperacionCompra()` y el clic de `botonConfirmarCompra`;
+  - historial: `compraCoincide()` (filtros) y `crearCompraHistorial()` (`<details>`);
+  - alertas: `nivelStock()` y `mostrarAlertas()`.
+- `nube.js`: `leerProveedoresNube()`, `leerComprasNube()`, `altaProveedorNube()` y `registrarCompraNube()`.
+  - `leerComprasNube()` trae en **un solo pedido** la compra, su proveedor y sus renglones con la prenda: `select("…, proveedores(nombre, ruc), compra_renglones(…, prendas(…))")`. Supabase sigue las FK, como un JOIN de SQL.
+  - `escucharCambios()` ahora también escucha `compras` y `proveedores`.
+- `app.js`: `cargarDatos()` también llama a `cargarDatosCompras()`, y `crearFilaCatalogo()` pinta las filas con alerta.
+  - Arreglo: la sesión ahora arranca en `DOMContentLoaded`. Así se espera a que el navegador lea todos los scripts, también `compras.js`.
+- `supabase/migracion-dia-11.sql`: tablas, reglas y `registrar_compra()`.
+
+### Pruebas del día 11
+**En la base local (Postgres 16, antes de tocar la real):** 17 casos.
+- La migración no pierde datos y se puede correr dos veces.
+- 5 + 10 = 15.
+- El mismo `id_operacion` devuelve «repetida».
+- La misma factura del mismo proveedor se rechaza; la misma factura de otro proveedor se acepta.
+- Se rechazan: cantidad negativa junto a otra prenda válida, costo 0, prenda inexistente, prenda repetida, compra sin prendas, proveedor inexistente, fecha futura y factura vacía. En todos esos casos el stock no cambió.
+- Sin sesión: permiso denegado. Con sesión, INSERT directo en compras o UPDATE del stock: permiso denegado.
+- La venta después de la compra baja bien el stock.
+- `reiniciar_demo()` deja los proveedores.
+- Tiempo real activo para compras y proveedores.
+
+**En la base real:** la prueba obligatoria se hizo con Playwright, con **dos equipos a la vez**: un celular (Pixel 7 simulado) carga todo y una compu mira. El script está en `evidencias/dia-11/prueba11.js`.
+
+| Caso | Qué se hizo | Resultado | ¿Bien? | Captura |
+|---|---|---|---|---|
+| Stock antes | Se anotó el stock de 12 productos distintos | Blusa Seda 15, Remera Básica 10, Bombacha Encaje 5, Medias Soquete 10, … | ✅ | `01-stock-antes-compu.png` |
+| 3 proveedores | Textiles del Este S.A., Confecciones Asunción SRL, Lencería Guaraní | Aparecen en la lista y **en la compu sin recargar** | ✅ | `02-proveedores-celu.png` |
+| RUC mal / repetido | «8001234» y un RUC ya cargado | «El RUC va con… guion» / «Ya hay un proveedor con el RUC…» | ✅ | — |
+| Renglón inválido | Cantidad −3 y costo 0 | La pantalla no lo agrega y explica los dos errores | ✅ | `03-renglon-invalido-celu.png` |
+| Compra N° 1 | Textiles del Este, factura 001-001-0001101: Blusa Seda 10, Vestido Floreado 6, Pollera Plisada 8, Short Jean 12 | Gs. 2.310.000 · 15→25, 15→21, 15→23, 15→27 | ✅ | — |
+| Compra N° 2 | Confecciones Asunción, factura 002-001-0000457: Remera Básica 15, Buzo Canguro 5, Pijama Corto 7, Gorra Visera 9 | Gs. 1.176.000 · 10→25, 15→20, 15→22, 15→24 | ✅ | — |
+| Compra N° 3 | Lencería Guaraní, factura 001-003-0000088: Bombacha Encaje 10, Anatómico Nocturno 12, Medias Soquete 20, Bikini Triángulo 6 | Gs. 782.000 · **Bombacha Encaje 5 → 15**, 10→22, 10→30, 15→21 | ✅ | `04-compra-armada-celu.png`, `05-compra-confirmada-celu.png` |
+| Doble confirmación | **Doble clic** en «Confirmar compra» | Un solo envío a la nube | ✅ | — |
+| Reintento | Se reenvió el mismo pedido, como después de un corte | La base responde «repetida, N° 3»; en la base hay **exactamente 3** compras (0 → 3) | ✅ | — |
+| Otro equipo | La compu, sin recargar | Muestra el stock nuevo de los 12 productos | ✅ | `06-stock-despues-compu.png` |
+| Compras inválidas | Directo a la nube: (a) una prenda válida + una con −3, (b) una prenda que no existe, (c) una factura repetida | Las tres rechazadas. **Short Jean siguió en 27** aunque su renglón era válido: no quedó nada a medias | ✅ | — |
+| Factura repetida en la pantalla | Volver a cargar la 001-001-0001101 | «ya está cargada (mirá el Historial de compras)» | ✅ | — |
+| Historial | Filtros por proveedor, producto («pollera»), factura («0000457») y fecha (20/12/2026); Quitar filtros; abrir el detalle | Cada filtro muestra solo lo que corresponde; el detalle trae las 4 prendas | ✅ | `07-historial-filtro-compu.png` |
+| Venta después | Bombacha Encaje 2, Blusa Seda 1, Remera Básica 3 (venta N° 6) | Stock final en la compu: **Bombacha Encaje 13**, Blusa Seda 24, Remera Básica 22 | ✅ | — |
+| Alertas | Inventario | Jean Mom agotado (rojo) y Jean Recto 42 con 1, mínimo 2 (amarillo); la pestaña muestra «2» | ✅ | `08-alertas-celu.png` |
+| Lo de antes | Prueba del día 10 (venta de 12 prendas con toques) | Pasa igual | ✅ | — |
+| Consola | Todas las pruebas | Sin errores de JavaScript. Solo aparecen las respuestas 400/409 de la nube a los rechazos que la prueba provoca a propósito | ✅ | — |
+
+La captura `05` es de la primera corrida. El mensaje decía «Bombacha Encaje TS 5 → 15»; después se cambió a «Bombacha Encaje (talle S) 5 → 15», que se entiende mejor.
+
+### Tiempo
+- **Programación, pruebas y documentación:** alrededor de 1 h, de las 14:07 a las 15:30 (hora de Paraguay) del 21/12.
+- Incluye unos minutos de espera mientras se corría la migración en Supabase.
+- La meta era 3 h.
 
 ## Pruebas realizadas (día 01)
 | Caso | Precio | Cantidad | Resultado |

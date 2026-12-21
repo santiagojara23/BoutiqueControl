@@ -517,7 +517,7 @@ botonConfirmarCompra.addEventListener("click", async () => {
   if (compra.repetida) {
     mostrarEstadoCompra("exito", `Esta compra ya estaba registrada como N° ${compra.numero}: no se cargó dos veces ni se sumó stock de nuevo.`);
   } else {
-    const cambios = antes.map((a) => `${a.prenda.nombre} T${a.prenda.talle} ${a.prenda.stock} → ${a.prenda.stock + a.cantidad}`);
+    const cambios = antes.map((a) => `${a.prenda.nombre} (talle ${a.prenda.talle}) ${a.prenda.stock} → ${a.prenda.stock + a.cantidad}`);
     mostrarEstadoCompra("exito", `Compra N° ${compra.numero} confirmada: ${formatoGuaranies.format(compra.total)}. Stock: ${cambios.join(" · ")}.`);
   }
   renglonesCompra = [];
