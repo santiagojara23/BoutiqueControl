@@ -1237,6 +1237,401 @@ button:disabled {
   font-size: 0.9rem;
 }
 
+/* ----- Día 11: pestañas, compras, proveedores, historial de compras y alertas ----- */
+
+/* Solo se ven las secciones de la pestaña elegida (compras.js les pone hidden a las demás) */
+[data-pestana][hidden] {
+  display: none !important;
+}
+
+/* La barra "Ir a cobrar" es de la venta: en las otras pestañas no aparece */
+body:not([data-pestana="venta"]) .barra-cobrar {
+  display: none;
+}
+
+/* Las pestañas quedan pegadas arriba al bajar; en el celular se deslizan de costado */
+.pestanas {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  gap: 6px;
+  margin: 0 -20px 20px;
+  padding: 10px 20px;
+  overflow-x: auto;
+  background: var(--azul-noche);
+  border-bottom: 1px solid var(--azul-borde);
+  scrollbar-width: none;
+}
+
+.pestanas::-webkit-scrollbar {
+  display: none;
+}
+
+.pestana {
+  flex: none;
+  padding: 10px 14px;
+  font-size: 0.75rem;
+  color: var(--texto-claro);
+  background: transparent;
+  border: 1px solid var(--azul-borde);
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.pestana[aria-pressed="true"] {
+  color: var(--azul-noche);
+  background: var(--celeste);
+  border-color: var(--celeste);
+}
+
+/* El número de alertas en la pestaña Inventario: amarillo, o rojo si hay agotadas */
+.pestana-alertas {
+  display: inline-block;
+  min-width: 20px;
+  margin-left: 4px;
+  padding: 1px 6px;
+  font-size: 0.75rem;
+  color: #3b2a00;
+  background: #fcd34d;
+  border-radius: 999px;
+}
+
+.pestana-alertas.hay-agotadas {
+  color: #ffffff;
+  background: #dc2626;
+}
+
+.pestana-alertas[hidden] {
+  display: none;
+}
+
+.compra h2,
+.proveedores h2,
+.historial-compras h2,
+.alertas h2 {
+  margin: 0 0 14px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--texto-suave);
+}
+
+/* Cada pestaña empieza arriba, sin espacio extra (la barra de pestañas ya separa) */
+.alertas,
+.historial-compras,
+.historial {
+  margin-top: 0;
+}
+
+.proveedores .subtitulo-seccion {
+  margin-top: 28px;
+}
+
+.compra input,
+.proveedores input,
+.historial-compras input {
+  font-size: 1.1rem;
+}
+
+/* Las listas desplegables con el mismo aspecto que los campos */
+select {
+  width: 100%;
+  padding: 13px 14px;
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--azul-noche);
+  background: var(--fondo-claro);
+  border: 2px solid transparent;
+  border-radius: 12px;
+}
+
+select:focus-visible {
+  outline: 3px solid var(--celeste);
+  outline-offset: 1px;
+}
+
+.ayuda {
+  margin: 8px 0 0;
+  font-size: 0.85rem;
+  color: var(--texto-suave);
+}
+
+/* "Agregar prenda a la compra": un recuadro aparte dentro del formulario */
+fieldset.renglon-compra {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px dashed var(--azul-borde);
+  border-radius: 14px;
+}
+
+.renglon-compra legend {
+  padding: 0 6px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--celeste);
+}
+
+.renglon-compra label {
+  margin-bottom: 6px;
+}
+
+/* Tabla de la compra que se está armando */
+.tabla-compra,
+.tabla-detalle-compra {
+  width: 100%;
+  margin-top: 16px;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.tabla-compra th,
+.tabla-compra td,
+.tabla-detalle-compra th,
+.tabla-detalle-compra td {
+  padding: 8px 6px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--azul-borde);
+}
+
+.tabla-compra thead th,
+.tabla-detalle-compra thead th {
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--texto-suave);
+}
+
+.tabla-compra .numero,
+.tabla-detalle-compra .numero {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.tabla-compra tbody th {
+  font-weight: 900;
+  color: #ffffff;
+}
+
+.tabla-compra tfoot th,
+.tabla-compra tfoot td {
+  font-size: 1.05rem;
+  font-weight: 900;
+  color: var(--celeste);
+  border-bottom: none;
+}
+
+.compra .botones {
+  margin-top: 16px;
+}
+
+/* En el celular, cada renglón de la compra es una ficha: la prenda arriba y los datos abajo */
+@media (max-width: 520px) {
+  .tabla-compra thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .tabla-compra tbody tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+    gap: 2px 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--azul-borde);
+  }
+
+  .tabla-compra tbody th,
+  .tabla-compra tbody td {
+    padding: 0;
+    border: none;
+  }
+
+  .tabla-compra tbody th {
+    grid-column: 1 / 3;
+  }
+
+  .tabla-compra tbody td.numero {
+    text-align: left;
+  }
+
+  .tabla-compra tbody td.numero::before {
+    content: attr(data-titulo) ": ";
+    font-size: 0.75rem;
+    color: var(--texto-suave);
+  }
+
+  .tabla-compra tbody td:last-child {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  .tabla-compra tfoot tr {
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .tabla-compra tfoot td:last-child {
+    display: none;
+  }
+}
+
+/* Lista de proveedores (mismo estilo que el historial de ventas) */
+.proveedores-lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.proveedores-lista .proveedor {
+  display: grid;
+  gap: 4px;
+  padding: 12px 0;
+  border-top: 1px solid var(--azul-borde);
+}
+
+/* Filtros del historial de compras */
+.filtros {
+  padding-bottom: 8px;
+}
+
+.filtros .campo {
+  margin-bottom: 12px;
+}
+
+.filtros label {
+  margin-bottom: 6px;
+}
+
+#limpiar-filtros {
+  width: 100%;
+  margin-bottom: 8px;
+}
+
+/* Cada compra se abre y se cierra (details/summary) */
+.compra-item {
+  border-top: 1px solid var(--azul-borde);
+}
+
+.compra-item summary {
+  display: grid;
+  gap: 4px;
+  padding: 12px 28px 12px 0;
+  cursor: pointer;
+  list-style: none;
+  position: relative;
+}
+
+.compra-item summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Flechita que gira al abrir */
+.compra-item summary::after {
+  content: "▸";
+  position: absolute;
+  top: 12px;
+  right: 4px;
+  color: var(--celeste);
+  transition: transform 0.15s;
+}
+
+.compra-item[open] summary::after {
+  transform: rotate(90deg);
+}
+
+.compra-item .tabla-detalle-compra {
+  margin-top: 0;
+}
+
+.compra-item > .venta-fecha {
+  display: block;
+  margin: 8px 0 14px;
+}
+
+/* Alertas de reposición: rojo = agotada, amarillo = en el mínimo o debajo */
+.alertas-lista {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.alerta {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 12px;
+  align-items: center;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border-left: 6px solid;
+}
+
+.alerta.agotada {
+  background: rgba(220, 38, 38, 0.18);
+  border-color: #ef4444;
+}
+
+.alerta.bajo {
+  background: rgba(252, 211, 77, 0.12);
+  border-color: #fcd34d;
+}
+
+.alerta-estado {
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.alerta.agotada .alerta-estado {
+  color: #fca5a5;
+}
+
+.alerta.bajo .alerta-estado {
+  color: #fcd34d;
+}
+
+.alerta-prenda {
+  grid-column: 1;
+  font-size: 0.9rem;
+}
+
+button.reponer {
+  flex: none;
+  grid-column: 2;
+  grid-row: 1 / 3;
+  padding: 8px 12px;
+  font-size: 0.75rem;
+}
+
+/* Las mismas alertas en las filas del catálogo */
+.tabla-catalogo tr.stock-agotada {
+  background: rgba(220, 38, 38, 0.18);
+}
+
+.tabla-catalogo tr.stock-bajo {
+  background: rgba(252, 211, 77, 0.1);
+}
+
+.tabla-catalogo tr.stock-agotada td:last-child {
+  font-weight: 900;
+  color: #fca5a5;
+}
+
+.tabla-catalogo tr.stock-bajo td:last-child {
+  font-weight: 900;
+  color: #fcd34d;
+}
+
 /* ----- Impresión (Día 06) -----
    Estas reglas solo valen al imprimir o guardar como PDF.
    Se oculta todo menos el comprobante, y dentro del comprobante se oculta el botón.
@@ -1257,6 +1652,11 @@ button:disabled {
   .aviso-version,
   .acceso,
   .historial,
+  .pestanas,
+  .alertas,
+  .compra,
+  .proveedores,
+  .historial-compras,
   main.tarjeta,
   .alta-prenda,
   .catalogo,

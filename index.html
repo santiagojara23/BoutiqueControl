@@ -23,7 +23,7 @@
     <header class="encabezado">
       <p class="etiqueta"><span class="barra"></span>BoutiqueControl / Ana Lucía</p>
       <h1>Caja <span>rápida</span></h1>
-      <p class="subtitulo">Agregá las prendas que lleva la clienta, aplicá un descuento si corresponde y tocá <b>Confirmar venta</b>: el stock baja en la nube y se ve al instante en todos los equipos abiertos. Abajo están el <a href="#historial">historial de ventas</a> y el <a href="#catalogo">catálogo</a> con el stock de cada variante.</p>
+      <p class="subtitulo">Vendé en <b>Venta</b>, cargá la mercadería que llega en <b>Compra</b> y mirá qué hay que reponer en <b>Inventario</b>. Todo queda en la nube y se ve al instante en todos los equipos abiertos.</p>
     </header>
 
     <!-- Día 09: estado de la conexión y de la sesión -->
@@ -59,7 +59,18 @@
     <!-- Día 09: todo lo de abajo se muestra solo con la sesión iniciada -->
     <div id="app" hidden>
 
-    <main class="tarjeta">
+    <!-- Día 11: pestañas. Cada sección tiene data-pestana="..." y compras.js muestra solo
+         las de la pestaña elegida. No se recarga la página: los datos siguen en memoria. -->
+    <nav class="pestanas" aria-label="Secciones de la app">
+      <button type="button" class="pestana" data-ir="venta" aria-pressed="true">Venta</button>
+      <button type="button" class="pestana" data-ir="compra" aria-pressed="false">Compra</button>
+      <button type="button" class="pestana" data-ir="inventario" aria-pressed="false">Inventario <span id="pestana-alertas" class="pestana-alertas" hidden></span></button>
+      <button type="button" class="pestana" data-ir="proveedores" aria-pressed="false">Proveedores</button>
+      <button type="button" class="pestana" data-ir="ventas" aria-pressed="false">Historial ventas</button>
+      <button type="button" class="pestana" data-ir="compras" aria-pressed="false">Historial compras</button>
+    </nav>
+
+    <main class="tarjeta" data-pestana="venta">
       <!-- novalidate: la validación la hacemos nosotros en app.js -->
       <form id="formulario" novalidate>
         <!-- Lista de prendas: se arma con las prendas de la base en la nube (Día 09). Cada tarjeta es un botón de opción (radio). -->
@@ -108,9 +119,141 @@
       <div id="mensaje" class="mensaje" aria-live="polite" hidden></div>
     </main>
 
-    <!-- Día 07: alta de una prenda nueva, con foto opcional.
+
+    <!-- Carrito (Día 03): la lista de renglones la arma app.js desde el array "carrito" -->
+    <section id="carrito" data-pestana="venta" class="tarjeta carrito" aria-labelledby="titulo-carrito">
+      <h2 id="titulo-carrito">Carrito</h2>
+      <ul id="renglones" class="renglones"></ul>
+      <p id="carrito-vacio" class="carrito-vacio">El carrito está vacío.</p>
+
+      <!-- Descuento en caja (Día 05): un porcentaje para toda la compra.
+           Es un <form> chico, así Enter también aplica. La validación la hace app.js. -->
+      <form id="form-descuento" class="descuento" novalidate>
+        <label for="descuento">Descuento (%)</label>
+        <div class="descuento-fila">
+          <input id="descuento" type="text" inputmode="numeric" autocomplete="off" placeholder="Ej: 10" aria-describedby="nota-descuento">
+          <button type="submit" class="aplicar">Aplicar descuento</button>
+        </div>
+        <!-- Error o aviso propio del descuento ("Sin aplicar…" o "Sigue aplicado…") -->
+        <p id="nota-descuento" class="renglon-nota" aria-live="polite" hidden></p>
+      </form>
+
+      <!-- Día 05: tres importes por separado. Los llena mostrarCarrito() en app.js. -->
+      <dl class="desglose">
+        <div class="desglose-fila">
+          <dt>Total antes del descuento</dt>
+          <dd id="total-antes">Gs. 0</dd>
+        </div>
+        <div class="desglose-fila">
+          <dt id="etiqueta-descuento">Descuento (0%)</dt>
+          <dd id="monto-descuento">Gs. 0</dd>
+        </div>
+      </dl>
+
+      <div class="total">
+        <span>Total a pagar</span>
+        <strong id="total" aria-live="polite">Gs. 0</strong>
+      </div>
+
+      <!-- Aviso del último cambio en el carrito (Día 04): "Cantidad cambiada…", "Quitado…" o "Descuento aplicado…" (Día 05) -->
+      <p id="aviso-carrito" class="aviso-carrito" aria-live="polite" hidden></p>
+
+      <!-- Día 09: la venta recién queda hecha cuando la nube responde que la guardó -->
+      <div id="estado-venta" class="mensaje" aria-live="polite" hidden></div>
+
+      <div class="botones">
+        <button type="button" id="confirmar-venta" class="principal">Confirmar venta</button>
+        <button type="button" id="nueva-compra" class="secundario">Nueva venta</button>
+      </div>
+    </section>
+
+    <!-- Comprobante (Día 06): resumen de la compra para mostrar en el celular o imprimir.
+         No es una factura: no se guarda ni cambia nada, solo muestra el carrito actual.
+         Las filas de la tabla y los importes los llena mostrarComprobante() en app.js. -->
+    <section id="comprobante" data-pestana="venta" class="tarjeta comprobante" aria-labelledby="titulo-comprobante">
+      <header class="comprobante-encabezado">
+        <p class="comprobante-rotulo">Comprobante interno de prueba - no fiscal</p>
+        <h2 id="titulo-comprobante">Resumen de la compra</h2>
+        <p class="comprobante-datos">BoutiqueControl · Fecha: <time id="comprobante-fecha"></time></p>
+        <p class="comprobante-datos">Venta: <strong id="comprobante-numero">sin confirmar</strong></p>
+      </header>
+
+      <!-- Tabla: encabezados en <thead>, una fila por prenda en <tbody> y los totales en <tfoot> -->
+      <table class="comprobante-tabla">
+        <thead>
+          <tr>
+            <th scope="col">Prenda</th>
+            <th scope="col" class="numero">Cant.</th>
+            <th scope="col" class="numero">Precio unit.</th>
+            <th scope="col" class="numero">Importe</th>
+          </tr>
+        </thead>
+        <tbody id="comprobante-renglones"></tbody>
+        <tfoot>
+          <tr>
+            <th scope="row" colspan="3">Subtotal</th>
+            <td id="comprobante-subtotal" class="numero">Gs. 0</td>
+          </tr>
+          <tr>
+            <th scope="row" colspan="3" id="comprobante-etiqueta-descuento">Descuento (0%)</th>
+            <td id="comprobante-descuento" class="numero">Gs. 0</td>
+          </tr>
+          <tr class="comprobante-total">
+            <th scope="row" colspan="3">Total a pagar</th>
+            <td id="comprobante-total" class="numero">Gs. 0</td>
+          </tr>
+        </tfoot>
+      </table>
+
+      <p class="comprobante-aviso">Documento interno sin validez fiscal. No reemplaza a la factura.</p>
+
+      <!-- Este botón no sale en el papel: lo oculta la regla @media print de estilos.css -->
+      <button type="button" id="imprimir" class="principal">Imprimir comprobante</button>
+    </section>
+
+    <!-- Día 09: historial de ventas confirmadas, leído de la nube (el mismo en todos los equipos) -->
+    <section id="historial" data-pestana="ventas" class="tarjeta historial" aria-labelledby="titulo-historial">
+      <h2 id="titulo-historial">Historial de ventas</h2>
+      <p id="historial-cantidad" class="catalogo-cantidad"></p>
+      <ol id="historial-ventas" class="historial-ventas"></ol>
+    </section>
+
+    <!-- Día 08: catálogo. Una fila por variante; el <tbody> lo llena app.js desde los objetos.
+         En pantallas anchas se ve como tabla; en el celular, CSS muestra cada fila como una ficha. -->
+    <!-- Día 11: alertas de reposición. Las arma mostrarAlertas() en compras.js con el stock de la nube.
+         Rojo = agotada (stock 0). Amarillo = stock en el mínimo o por debajo. -->
+    <section id="alertas" data-pestana="inventario" class="tarjeta alertas" aria-labelledby="titulo-alertas">
+      <h2 id="titulo-alertas">Alertas de reposición</h2>
+      <p id="alertas-resumen" class="catalogo-cantidad" aria-live="polite"></p>
+      <ul id="alertas-lista" class="alertas-lista"></ul>
+    </section>
+
+    <section id="catalogo" data-pestana="inventario" class="tarjeta catalogo" aria-labelledby="titulo-catalogo">
+      <h2 id="titulo-catalogo">Catálogo</h2>
+      <p id="catalogo-cantidad" class="catalogo-cantidad"></p>
+      <table class="tabla-catalogo">
+        <caption class="solo-lector">Variantes de prendas con sus códigos y stock</caption>
+        <thead>
+          <tr>
+            <th scope="col">Modelo</th>
+            <th scope="col">Categoría</th>
+            <th scope="col">Talle</th>
+            <th scope="col">Color</th>
+            <th scope="col" class="numero">Precio</th>
+            <th scope="col">SKU</th>
+            <th scope="col">Código de barras</th>
+            <th scope="col" class="numero">Stock mín.</th>
+            <th scope="col" class="numero">Stock</th>
+          </tr>
+        </thead>
+        <tbody id="catalogo-filas"></tbody>
+      </table>
+      <p class="catalogo-nota">El stock está en la nube: baja con cada venta y sube con cada compra confirmada, en todos los equipos a la vez. Rojo: agotada · Amarillo: en el mínimo o por debajo.</p>
+    </section>
+
+    <!-- Día 07: alta de una prenda nueva (Día 11: va en la pestaña Inventario, debajo del catálogo), con foto opcional.
          Día 09: se guarda en la base en la nube y aparece en todos los equipos. -->
-    <section class="tarjeta alta-prenda" aria-labelledby="titulo-alta">
+    <section class="tarjeta alta-prenda" data-pestana="inventario" aria-labelledby="titulo-alta">
       <h2 id="titulo-alta">Nueva prenda</h2>
       <form id="form-alta" novalidate>
         <div class="campo">
@@ -183,127 +326,147 @@
       <div id="mensaje-alta" class="mensaje" aria-live="polite" hidden></div>
     </section>
 
-    <!-- Carrito (Día 03): la lista de renglones la arma app.js desde el array "carrito" -->
-    <section id="carrito" class="tarjeta carrito" aria-labelledby="titulo-carrito">
-      <h2 id="titulo-carrito">Carrito</h2>
-      <ul id="renglones" class="renglones"></ul>
-      <p id="carrito-vacio" class="carrito-vacio">El carrito está vacío.</p>
-
-      <!-- Descuento en caja (Día 05): un porcentaje para toda la compra.
-           Es un <form> chico, así Enter también aplica. La validación la hace app.js. -->
-      <form id="form-descuento" class="descuento" novalidate>
-        <label for="descuento">Descuento (%)</label>
-        <div class="descuento-fila">
-          <input id="descuento" type="text" inputmode="numeric" autocomplete="off" placeholder="Ej: 10" aria-describedby="nota-descuento">
-          <button type="submit" class="aplicar">Aplicar descuento</button>
+    <!-- ===== Día 11: Nueva compra (mercadería que llega de un proveedor) =====
+         compras.js arma los renglones y los manda a la función registrar_compra de la nube,
+         que guarda la compra y SUBE el stock en una sola transacción (todo o nada). -->
+    <section id="compra" data-pestana="compra" class="tarjeta compra" aria-labelledby="titulo-compra">
+      <h2 id="titulo-compra">Nueva compra</h2>
+      <form id="form-compra" novalidate>
+        <div class="campo">
+          <label for="compra-proveedor">Proveedor</label>
+          <select id="compra-proveedor"></select>
+          <p class="ayuda">¿No está en la lista? Cargalo primero en <button type="button" class="enlace" data-ir="proveedores">Proveedores</button>.</p>
         </div>
-        <!-- Error o aviso propio del descuento ("Sin aplicar…" o "Sigue aplicado…") -->
-        <p id="nota-descuento" class="renglon-nota" aria-live="polite" hidden></p>
+        <div class="campo-doble">
+          <div class="campo">
+            <label for="compra-fecha">Fecha</label>
+            <input id="compra-fecha" type="date">
+          </div>
+          <div class="campo">
+            <label for="compra-factura">N° de factura</label>
+            <input id="compra-factura" type="text" maxlength="30" autocomplete="off" placeholder="001-001-0001234">
+          </div>
+        </div>
+
+        <fieldset class="campo renglon-compra">
+          <legend>Agregar prenda a la compra</legend>
+          <label for="compra-prenda">Prenda (ya existe en el catálogo)</label>
+          <select id="compra-prenda"></select>
+          <div class="campo-doble">
+            <div>
+              <label for="compra-cantidad">Cantidad</label>
+              <input id="compra-cantidad" type="text" inputmode="numeric" autocomplete="off" placeholder="Ej: 10">
+            </div>
+            <div>
+              <label for="compra-costo">Costo unitario</label>
+              <div class="entrada-con-prefijo">
+                <span class="prefijo">Gs.</span>
+                <input id="compra-costo" type="text" inputmode="numeric" autocomplete="off" placeholder="95.000">
+              </div>
+            </div>
+          </div>
+          <button type="submit" id="agregar-renglon-compra" class="secundario">Agregar a la compra</button>
+        </fieldset>
       </form>
+      <div id="mensaje-compra" class="mensaje" aria-live="polite" hidden></div>
 
-      <!-- Día 05: tres importes por separado. Los llena mostrarCarrito() en app.js. -->
-      <dl class="desglose">
-        <div class="desglose-fila">
-          <dt>Total antes del descuento</dt>
-          <dd id="total-antes">Gs. 0</dd>
-        </div>
-        <div class="desglose-fila">
-          <dt id="etiqueta-descuento">Descuento (0%)</dt>
-          <dd id="monto-descuento">Gs. 0</dd>
-        </div>
-      </dl>
-
-      <div class="total">
-        <span>Total a pagar</span>
-        <strong id="total" aria-live="polite">Gs. 0</strong>
-      </div>
-
-      <!-- Aviso del último cambio en el carrito (Día 04): "Cantidad cambiada…", "Quitado…" o "Descuento aplicado…" (Día 05) -->
-      <p id="aviso-carrito" class="aviso-carrito" aria-live="polite" hidden></p>
-
-      <!-- Día 09: la venta recién queda hecha cuando la nube responde que la guardó -->
-      <div id="estado-venta" class="mensaje" aria-live="polite" hidden></div>
-
-      <div class="botones">
-        <button type="button" id="confirmar-venta" class="principal">Confirmar venta</button>
-        <button type="button" id="nueva-compra" class="secundario">Nueva compra</button>
-      </div>
-    </section>
-
-    <!-- Comprobante (Día 06): resumen de la compra para mostrar en el celular o imprimir.
-         No es una factura: no se guarda ni cambia nada, solo muestra el carrito actual.
-         Las filas de la tabla y los importes los llena mostrarComprobante() en app.js. -->
-    <section id="comprobante" class="tarjeta comprobante" aria-labelledby="titulo-comprobante">
-      <header class="comprobante-encabezado">
-        <p class="comprobante-rotulo">Comprobante interno de prueba - no fiscal</p>
-        <h2 id="titulo-comprobante">Resumen de la compra</h2>
-        <p class="comprobante-datos">BoutiqueControl · Fecha: <time id="comprobante-fecha"></time></p>
-        <p class="comprobante-datos">Venta: <strong id="comprobante-numero">sin confirmar</strong></p>
-      </header>
-
-      <!-- Tabla: encabezados en <thead>, una fila por prenda en <tbody> y los totales en <tfoot> -->
-      <table class="comprobante-tabla">
+      <table class="tabla-compra">
+        <caption class="solo-lector">Prendas de la compra</caption>
         <thead>
           <tr>
             <th scope="col">Prenda</th>
             <th scope="col" class="numero">Cant.</th>
-            <th scope="col" class="numero">Precio unit.</th>
-            <th scope="col" class="numero">Importe</th>
+            <th scope="col" class="numero">Costo</th>
+            <th scope="col" class="numero">Subtotal</th>
+            <th scope="col" class="numero">Stock</th>
+            <th scope="col"><span class="solo-lector">Quitar</span></th>
           </tr>
         </thead>
-        <tbody id="comprobante-renglones"></tbody>
+        <tbody id="compra-renglones"></tbody>
         <tfoot>
           <tr>
-            <th scope="row" colspan="3">Subtotal</th>
-            <td id="comprobante-subtotal" class="numero">Gs. 0</td>
-          </tr>
-          <tr>
-            <th scope="row" colspan="3" id="comprobante-etiqueta-descuento">Descuento (0%)</th>
-            <td id="comprobante-descuento" class="numero">Gs. 0</td>
-          </tr>
-          <tr class="comprobante-total">
-            <th scope="row" colspan="3">Total a pagar</th>
-            <td id="comprobante-total" class="numero">Gs. 0</td>
+            <th scope="row" colspan="3">Total de la compra</th>
+            <td id="compra-total" class="numero">Gs. 0</td>
+            <td colspan="2"></td>
           </tr>
         </tfoot>
       </table>
+      <p id="compra-vacia" class="carrito-vacio">Todavía no agregaste prendas a esta compra.</p>
 
-      <p class="comprobante-aviso">Documento interno sin validez fiscal. No reemplaza a la factura.</p>
-
-      <!-- Este botón no sale en el papel: lo oculta la regla @media print de estilos.css -->
-      <button type="button" id="imprimir" class="principal">Imprimir comprobante</button>
+      <div id="estado-compra" class="mensaje" aria-live="polite" hidden></div>
+      <div class="botones">
+        <button type="button" id="confirmar-compra" class="principal">Confirmar compra</button>
+        <button type="button" id="limpiar-compra" class="secundario">Vaciar</button>
+      </div>
     </section>
 
-    <!-- Día 09: historial de ventas confirmadas, leído de la nube (el mismo en todos los equipos) -->
-    <section id="historial" class="tarjeta historial" aria-labelledby="titulo-historial">
-      <h2 id="titulo-historial">Historial de ventas</h2>
-      <p id="historial-cantidad" class="catalogo-cantidad"></p>
-      <ol id="historial-ventas" class="historial-ventas"></ol>
+    <!-- ===== Día 11: Proveedores ===== -->
+    <section id="proveedores" data-pestana="proveedores" class="tarjeta proveedores" aria-labelledby="titulo-proveedores">
+      <h2 id="titulo-proveedores">Nuevo proveedor</h2>
+      <form id="form-proveedor" novalidate>
+        <div class="campo">
+          <label for="proveedor-nombre">Nombre o razón social</label>
+          <input id="proveedor-nombre" type="text" maxlength="80" autocomplete="off" placeholder="Ej: Textiles del Este S.A.">
+        </div>
+        <div class="campo-doble">
+          <div class="campo">
+            <label for="proveedor-ruc">RUC</label>
+            <input id="proveedor-ruc" type="text" maxlength="10" autocomplete="off" placeholder="Ej: 80012345-6">
+          </div>
+          <div class="campo">
+            <label for="proveedor-telefono">Teléfono</label>
+            <input id="proveedor-telefono" type="tel" maxlength="30" autocomplete="off" placeholder="Ej: 0981 123 456">
+          </div>
+        </div>
+        <div class="campo">
+          <label for="proveedor-contacto">Contacto comercial</label>
+          <input id="proveedor-contacto" type="text" maxlength="60" autocomplete="off" placeholder="Ej: Marta (ventas)">
+        </div>
+        <div class="campo">
+          <label for="proveedor-observaciones">Observaciones</label>
+          <input id="proveedor-observaciones" type="text" maxlength="200" autocomplete="off" placeholder="Ej: Entrega los martes">
+        </div>
+        <button type="submit" id="guardar-proveedor" class="principal">Guardar proveedor</button>
+      </form>
+      <div id="mensaje-proveedor" class="mensaje" aria-live="polite" hidden></div>
+
+      <h2 class="subtitulo-seccion">Proveedores cargados</h2>
+      <p id="proveedores-cantidad" class="catalogo-cantidad"></p>
+      <ul id="proveedores-lista" class="proveedores-lista"></ul>
     </section>
 
-    <!-- Día 08: catálogo. Una fila por variante; el <tbody> lo llena app.js desde los objetos.
-         En pantallas anchas se ve como tabla; en el celular, CSS muestra cada fila como una ficha. -->
-    <section id="catalogo" class="tarjeta catalogo" aria-labelledby="titulo-catalogo">
-      <h2 id="titulo-catalogo">Catálogo</h2>
-      <p id="catalogo-cantidad" class="catalogo-cantidad"></p>
-      <table class="tabla-catalogo">
-        <caption class="solo-lector">Variantes de prendas con sus códigos y stock</caption>
-        <thead>
-          <tr>
-            <th scope="col">Modelo</th>
-            <th scope="col">Categoría</th>
-            <th scope="col">Talle</th>
-            <th scope="col">Color</th>
-            <th scope="col" class="numero">Precio</th>
-            <th scope="col">SKU</th>
-            <th scope="col">Código de barras</th>
-            <th scope="col" class="numero">Stock mín.</th>
-            <th scope="col" class="numero">Stock</th>
-          </tr>
-        </thead>
-        <tbody id="catalogo-filas"></tbody>
-      </table>
-      <p class="catalogo-nota">Día 09: el stock está en la nube y baja con cada venta confirmada, en todos los equipos a la vez.</p>
+    <!-- ===== Día 11: Historial de compras, con filtros y detalle de cada compra ===== -->
+    <section id="historial-compras" data-pestana="compras" class="tarjeta historial-compras" aria-labelledby="titulo-historial-compras">
+      <h2 id="titulo-historial-compras">Historial de compras</h2>
+      <form id="filtros-compras" class="filtros" novalidate>
+        <div class="campo-doble">
+          <div class="campo">
+            <label for="filtro-desde">Desde</label>
+            <input id="filtro-desde" type="date">
+          </div>
+          <div class="campo">
+            <label for="filtro-hasta">Hasta</label>
+            <input id="filtro-hasta" type="date">
+          </div>
+        </div>
+        <div class="campo">
+          <label for="filtro-proveedor">Proveedor</label>
+          <select id="filtro-proveedor"></select>
+        </div>
+        <div class="campo-doble">
+          <div class="campo">
+            <label for="filtro-producto">Producto</label>
+            <input id="filtro-producto" type="search" autocomplete="off" placeholder="Ej: jean 38">
+          </div>
+          <div class="campo">
+            <label for="filtro-factura">Factura</label>
+            <input id="filtro-factura" type="search" autocomplete="off" placeholder="Ej: 0001234">
+          </div>
+        </div>
+        <button type="reset" id="limpiar-filtros" class="secundario">Quitar filtros</button>
+      </form>
+      <p id="compras-cantidad" class="catalogo-cantidad" aria-live="polite"></p>
+      <div id="compras-lista" class="compras-lista"></div>
     </section>
     </div>
 
@@ -325,5 +488,6 @@
   <script src="vendor/supabase.js"></script>
   <script src="nube.js"></script>
   <script src="app.js"></script>
+  <script src="compras.js"></script>
 </body>
 </html>

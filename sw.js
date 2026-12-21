@@ -16,6 +16,7 @@ const ARCHIVOS = [
   "estilos.css",
   "app.js",
   "nube.js",
+  "compras.js",
   "version.js",
   "vendor/supabase.js",
   "manifest.webmanifest",

@@ -128,16 +128,71 @@ async function altaPrendaNube(prenda) {
   return { error: explicarError(error) };
 }
 
+// ----- Compras y proveedores (Día 11) -----
+
+// Los proveedores, por nombre
+async function leerProveedoresNube() {
+  const { data, error } = await clienteNube
+    .from("proveedores")
+    .select("id, nombre, ruc, telefono, contacto, observaciones")
+    .order("nombre", { ascending: true });
+  if (error) return { error: explicarError(error) };
+  return { proveedores: data };
+}
+
+// Las compras, de la más nueva a la más vieja. En UN solo pedido trae también
+// el proveedor (por la clave foránea compras.proveedor) y los renglones con su prenda
+// (por compra_renglones.compra y compra_renglones.prenda_id). Es el "join" de SQL.
+async function leerComprasNube() {
+  const { data, error } = await clienteNube
+    .from("compras")
+    .select("numero, fecha, factura, total, creada, proveedor, proveedores(nombre, ruc), " +
+            "compra_renglones(prenda_id, cantidad, costo_unitario, subtotal, prendas(nombre, talle, color, sku))")
+    .order("numero", { ascending: false })
+    .limit(200);
+  if (error) return { error: explicarError(error) };
+  return { compras: data };
+}
+
+// INSERT de un proveedor nuevo. La base no deja repetir el RUC (unique).
+async function altaProveedorNube(proveedor) {
+  const { error } = await clienteNube.from("proveedores").insert(proveedor);
+  if (!error) return {};
+  if (error.code === "23505") {
+    return { error: { sinConexion: false, texto: `Ya hay un proveedor con el RUC ${proveedor.ruc}.` } };
+  }
+  return { error: explicarError(error) };
+}
+
+// Registra la compra completa con la función registrar_compra (migracion-dia-11.sql):
+// guarda la compra y sus renglones y SUBE el stock de cada prenda en UNA transacción.
+// Si un renglón está mal, la base deshace todo: no queda la compra a medias ni stock cambiado.
+// idOperacion: igual que en las ventas, evita que un doble clic cargue la compra dos veces.
+async function registrarCompraNube(idOperacion, proveedor, fecha, factura, renglones) {
+  const { data, error } = await clienteNube.rpc("registrar_compra", {
+    p_id_operacion: idOperacion,
+    p_proveedor: proveedor,
+    p_fecha: fecha,
+    p_factura: factura,
+    p_renglones: renglones,
+  });
+  if (error) return { error: explicarError(error) };
+  return { compra: data }; // { numero, total, repetida }
+}
+
 // ----- Tiempo real -----
 
-// Supabase avisa por una conexión abierta (WebSocket) cada vez que cambia una prenda
-// o se registra una venta, en CUALQUIER sesión. Así las otras pantallas se actualizan sin recargar.
+// Supabase avisa por una conexión abierta (WebSocket) cada vez que cambia una prenda,
+// se registra una venta o una compra, o se carga un proveedor, en CUALQUIER sesión. Así las otras pantallas se actualizan sin recargar.
 // alCambiar: función que vuelve a leer los datos. alEstado: recibe true/false (conectado o no).
 function escucharCambios(alCambiar, alEstado) {
   return clienteNube
     .channel("boutique-cambios")
     .on("postgres_changes", { event: "*", schema: "public", table: "prendas" }, alCambiar)
     .on("postgres_changes", { event: "INSERT", schema: "public", table: "ventas" }, alCambiar)
+    // Día 11: compras nuevas (el stock que suben llega por "prendas") y proveedores nuevos
+    .on("postgres_changes", { event: "INSERT", schema: "public", table: "compras" }, alCambiar)
+    .on("postgres_changes", { event: "INSERT", schema: "public", table: "proveedores" }, alCambiar)
     .subscribe((estado) => alEstado(estado === "SUBSCRIBED"));
 }
 

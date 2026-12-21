@@ -330,6 +330,9 @@ contenedorPrendas.addEventListener("click", (evento) => {
 function crearFilaCatalogo(prenda) {
   const fila = document.createElement("tr");
   fila.dataset.id = prenda.id; // el id estable queda en la fila (se ve con Inspeccionar)
+  // Día 11: color según el stock (rojo agotada, amarillo en el mínimo). nivelStock está en compras.js
+  const nivel = nivelStock(prenda);
+  if (nivel) fila.classList.add(`stock-${nivel}`);
 
   // [título de la columna, texto que se muestra, clase CSS]
   const datos = [
@@ -529,7 +532,7 @@ function quitarDelCarrito(id) {
 
 // Cuando la nube confirma la venta, se guarda acá { numero, total, creada }.
 // Desde ese momento el carrito ya NO se puede cambiar: esa venta ya está cobrada.
-// Para la próxima clienta: "Nueva compra".
+// Para la próxima clienta: "Nueva venta" (botón #nueva-compra; desde el Día 11 dice "Nueva venta" para no confundir con las compras a proveedores).
 let ventaConfirmada = null;
 
 // true mientras se espera la respuesta de la nube (evita el doble clic)
@@ -538,7 +541,7 @@ let enviandoVenta = false;
 // Si la venta ya está confirmada, avisa y devuelve true (y no se cambia nada)
 function ventaBloqueada() {
   if (!ventaConfirmada) return false;
-  mostrarEstadoVenta("error", `La venta N° ${ventaConfirmada.numero} ya está confirmada y no se puede cambiar. Tocá «Nueva compra» para la próxima clienta.`);
+  mostrarEstadoVenta("error", `La venta N° ${ventaConfirmada.numero} ya está confirmada y no se puede cambiar. Tocá «Nueva venta» para la próxima clienta.`);
   return true;
 }
 
@@ -673,7 +676,7 @@ function mostrarCarrito() {
   const estaVacio = carrito.length === 0;
   textoCarritoVacio.hidden = !estaVacio;
   actualizarMarcasTarjetas(); // Día 10
-  // Nueva compra también sirve para borrar un descuento aunque el carrito ya esté vacío
+  // Nueva venta también sirve para borrar un descuento aunque el carrito ya esté vacío
   botonNuevaCompra.disabled = estaVacio && descuentoVigente === 0 && !ventaConfirmada;
   // Día 09: se confirma solo si hay algo, no se confirmó ya y no se está enviando
   botonConfirmarVenta.disabled = estaVacio || Boolean(ventaConfirmada) || enviandoVenta;
@@ -1034,7 +1037,7 @@ campoDescuento.addEventListener("input", () => {
   }
 });
 
-// "Nueva compra": vacía el carrito, el descuento y el formulario para la siguiente clienta
+// "Nueva venta": vacía el carrito, el descuento y el formulario para la siguiente clienta
 botonNuevaCompra.addEventListener("click", () => {
   if (enviandoVenta) return; // Día 09: esperar la respuesta de la nube
   ventaConfirmada = null; // Día 09: la próxima venta empieza sin confirmar
@@ -1340,7 +1343,7 @@ botonConfirmarVenta.addEventListener("click", async () => {
 
   ventaConfirmada = resultado.venta;
   mostrarCarrito(); // el comprobante ahora muestra el número de venta
-  mostrarEstadoVenta("exito", `Venta N° ${ventaConfirmada.numero} confirmada: ${formatoGuaranies.format(ventaConfirmada.total)}. El stock ya bajó. Tocá «Nueva compra» para la próxima clienta.`);
+  mostrarEstadoVenta("exito", `Venta N° ${ventaConfirmada.numero} confirmada: ${formatoGuaranies.format(ventaConfirmada.total)}. El stock ya bajó. Tocá «Nueva venta» para la próxima clienta.`);
   await cargarDatos(); // stock e historial al día (los otros equipos se enteran solos)
 });
 
@@ -1378,6 +1381,7 @@ function mostrarHistorial() {
 // ===== Datos de la nube (Día 09) =====
 
 // Lee prendas y ventas de la nube y vuelve a dibujar la caja, el catálogo y el historial.
+// Día 11: después lee también proveedores y compras (cargarDatosCompras, en compras.js).
 // El carrito NO se toca: es la venta que Ana está armando en ESTE equipo.
 async function cargarDatos() {
   const [prendas, ventas] = await Promise.all([leerPrendasNube(), leerVentasNube()]);
@@ -1390,6 +1394,7 @@ async function cargarDatos() {
   crearTarjetasPrendas();
   mostrarCatalogo();
   mostrarHistorial();
+  await cargarDatosCompras(); // Día 11: proveedores, compras y alertas (compras.js)
 }
 
 // Cuando la nube avisa varios cambios seguidos (una venta cambia stock y ventas),
@@ -1445,6 +1450,7 @@ function mostrarAcceso() {
   seccionAcceso.hidden = false;
   prendasNube = [];
   ventasNube = [];
+  vaciarDatosCompras(); // Día 11 (compras.js)
 }
 
 formAcceso.addEventListener("submit", async (evento) => {
@@ -1517,4 +1523,8 @@ if ("serviceWorker" in navigator) {
 // ===== Al abrir la página =====
 
 mostrarCarrito(); // carrito vacío y total Gs. 0
-sesionActual().then((sesion) => (sesion ? entrarALaApp(sesion) : mostrarAcceso()));
+// Día 11: se espera a que el navegador termine de leer TODOS los scripts (también compras.js)
+// antes de entrar: si no, la sesión podía responder antes de que existieran sus funciones.
+document.addEventListener("DOMContentLoaded", () => {
+  sesionActual().then((sesion) => (sesion ? entrarALaApp(sesion) : mostrarAcceso()));
+});
