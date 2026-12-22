@@ -12,7 +12,7 @@
 // Mostrar una pestaña = ocultar (hidden) las secciones de las demás. No se recarga nada.
 
 const botonesPestana = document.querySelectorAll(".pestana");
-const PESTANAS = ["venta", "compra", "inventario", "proveedores", "ventas", "compras"];
+const PESTANAS = ["venta", "compra", "inventario", "proveedores", "ventas", "compras", "boutique"]; // Día 12: "boutique"
 
 function mostrarPestana(nombre) {
   if (!PESTANAS.includes(nombre)) nombre = "venta";
@@ -46,7 +46,9 @@ let comprasDisponibles = true; // false si la base todavía no tiene las tablas 
 // Lee proveedores y compras. La llama cargarDatos() (app.js) después de leer prendas y ventas.
 // Si falla, la venta sigue funcionando: solo se avisa en las secciones de compras.
 async function cargarDatosCompras() {
+  const pedidaPor = numeroSesion; // Día 12 (app.js): no dibujar datos de una cuenta que ya salió
   const [proveedores, compras] = await Promise.all([leerProveedoresNube(), leerComprasNube()]);
+  if (pedidaPor !== numeroSesion) return;
   const error = proveedores.error || compras.error;
   comprasDisponibles = !error;
   if (error) {
@@ -70,6 +72,25 @@ function vaciarDatosCompras() {
   proveedoresNube = [];
   comprasNube = [];
   renglonesCompra = [];
+  // Día 12: además de la memoria, se limpia lo dibujado y lo escrito en los formularios
+  operacionCompra = null;
+  campoFacturaCompra.value = "";
+  campoCantidadCompra.value = "";
+  campoCostoCompra.value = "";
+  mensajeCompra.hidden = true;
+  estadoCompra.hidden = true;
+  mensajeCompra.textContent = "";
+  estadoCompra.textContent = "";
+  formProveedor.reset();
+  mensajeProveedor.hidden = true;
+  mensajeProveedor.textContent = "";
+  formFiltros.reset();
+  mostrarOpcionesProveedores();
+  mostrarOpcionesPrendasCompra();
+  mostrarRenglonesCompra();
+  mostrarProveedores();
+  mostrarHistorialCompras();
+  mostrarAlertas();
 }
 
 // ===== Fechas =====
@@ -371,8 +392,11 @@ formCompra.addEventListener("submit", (evento) => {
     return;
   }
 
-  // Si la prenda ya está en la compra, se suman las cantidades (un renglón por prenda)
-  const existente = renglonesCompra.find((r) => r.prendaId === prenda.id);
+  // Si la prenda ya está en la compra AL MISMO COSTO, se suman las cantidades.
+  // Día 12 (corrección del día 11): si llega a OTRO costo, va en un renglón aparte.
+  // Antes se sumaba y el costo nuevo pisaba al anterior: 5 a 100.000 + 3 a 110.000
+  // quedaba como 8 a 110.000 y el total de la compra salía mal.
+  const existente = renglonesCompra.find((r) => r.prendaId === prenda.id && r.costo === costo.valor);
   if (existente) {
     const nuevaCantidad = existente.cantidad + cantidad.valor;
     if (nuevaCantidad > CANTIDAD_MAXIMA_COMPRA) {
@@ -380,11 +404,13 @@ formCompra.addEventListener("submit", (evento) => {
       return;
     }
     existente.cantidad = nuevaCantidad;
-    existente.costo = costo.valor;
-    mostrarMensaje(mensajeCompra, "exito", [`${describirPrenda(prenda)} ya estaba: ahora son ${nuevaCantidad} a ${formatoGuaranies.format(costo.valor)} c/u.`]);
+    mostrarMensaje(mensajeCompra, "exito", [`${describirPrenda(prenda)} ya estaba a ${formatoGuaranies.format(costo.valor)}: ahora son ${nuevaCantidad}.`]);
   } else {
+    const aOtroCosto = renglonesCompra.some((r) => r.prendaId === prenda.id);
     renglonesCompra.push({ prendaId: prenda.id, cantidad: cantidad.valor, costo: costo.valor });
-    mostrarMensaje(mensajeCompra, "exito", [`Agregado: ${cantidad.valor} × ${describirPrenda(prenda)}.`]);
+    mostrarMensaje(mensajeCompra, "exito", [aOtroCosto
+      ? `Agregado: ${cantidad.valor} × ${describirPrenda(prenda)} a ${formatoGuaranies.format(costo.valor)}, en otro renglón porque cambia el costo.`
+      : `Agregado: ${cantidad.valor} × ${describirPrenda(prenda)}.`]);
   }
   estadoCompra.hidden = true;
   selectPrendaCompra.value = "";
@@ -403,8 +429,12 @@ function mostrarRenglonesCompra() {
   // Si otra sesión borró la prenda del catálogo (reinicio de la demo), se quita el renglón
   renglonesCompra = renglonesCompra.filter((r) => buscarPrenda(r.prendaId));
   filasCompra.innerHTML = "";
+  // Día 12: si la misma prenda viene a dos costos, el segundo renglón sigue desde donde dejó el primero
+  const yaSumado = new Map(); // prendaId -> unidades de los renglones anteriores
   for (const renglon of renglonesCompra) {
     const prenda = buscarPrenda(renglon.prendaId);
+    const desde = prenda.stock + (yaSumado.get(prenda.id) ?? 0);
+    yaSumado.set(prenda.id, (yaSumado.get(prenda.id) ?? 0) + renglon.cantidad);
     const fila = document.createElement("tr");
     fila.dataset.id = prenda.id;
 
@@ -416,7 +446,7 @@ function mostrarRenglonesCompra() {
       ["Cant.", String(renglon.cantidad)],
       ["Costo", formatoGuaranies.format(renglon.costo)],
       ["Subtotal", formatoGuaranies.format(renglon.cantidad * renglon.costo)],
-      ["Stock", `${prenda.stock} → ${prenda.stock + renglon.cantidad}`],
+      ["Stock", `${desde} → ${desde + renglon.cantidad}`],
     ].map(([titulo, texto]) => {
       const celda = document.createElement("td");
       celda.className = "numero";
@@ -495,8 +525,14 @@ botonConfirmarCompra.addEventListener("click", async () => {
   // Lo que se manda a la nube: solo id, cantidad y costo. El subtotal y el total los calcula la base.
   const renglones = renglonesCompra.map((r) => ({ prenda_id: r.prendaId, cantidad: r.cantidad, costo_unitario: r.costo }));
   const idOperacion = idOperacionCompra([proveedor, fecha, factura, renglones]);
-  // Para el aviso final: cómo estaba el stock ANTES
-  const antes = renglonesCompra.map((r) => ({ prenda: buscarPrenda(r.prendaId), cantidad: r.cantidad }));
+  // Para el aviso final: cómo estaba el stock ANTES. Día 12: una línea por PRENDA
+  // (si vino a dos costos, se suman sus cantidades: 0 → 8, no 0 → 5 y 0 → 3).
+  const antes = [];
+  for (const r of renglonesCompra) {
+    const ya = antes.find((a) => a.prenda.id === r.prendaId);
+    if (ya) ya.cantidad += r.cantidad;
+    else antes.push({ prenda: buscarPrenda(r.prendaId), cantidad: r.cantidad });
+  }
 
   enviandoCompra = true;
   mostrarRenglonesCompra(); // desactiva los botones mientras se espera

@@ -63,12 +63,65 @@ async function iniciarSesion(email, clave) {
 }
 
 async function cerrarSesion() {
-  await clienteNube.auth.signOut();
+  // Día 12: "local" cierra SOLO en este equipo. Sin esto, salir en el celular
+  // también cerraba la sesión de la compu, que usa la misma cuenta.
+  await clienteNube.auth.signOut({ scope: "local" });
+}
+
+// Día 12: crear una cuenta nueva (cada cuenta es una boutique con sus propios datos).
+// Si Supabase pide confirmar el email, no devuelve sesión: se avisa que revise el correo.
+async function crearCuenta(email, clave) {
+  const { data, error } = await clienteNube.auth.signUp({ email, password: clave });
+  if (error) {
+    const texto = String(error.message ?? "");
+    if (explicarError(error).sinConexion) return { error: "No hay conexión. Revisá internet y probá de nuevo." };
+    if (/already registered|already exists/i.test(texto)) return { error: "Ya hay una cuenta con ese email. Tocá «Ya tengo cuenta» e iniciá sesión." };
+    if (/signups? not allowed|disabled/i.test(texto)) return { error: "Por ahora no se pueden crear cuentas nuevas. Avisale a quien te pasó el enlace." };
+    if (/password/i.test(texto)) return { error: "La contraseña es muy débil: usá al menos 8 caracteres, con letras y números." };
+    if (/rate limit|too many/i.test(texto)) return { error: "Se intentó muchas veces seguidas. Esperá un minuto y probá de nuevo." };
+    if (/invalid/i.test(texto) && /email/i.test(texto)) return { error: "Ese email no es válido." };
+    return { error: `No se pudo crear la cuenta: ${texto}` };
+  }
+  // Supabase no dice "ya existe" si el email ya estaba: devuelve un usuario sin identidades
+  if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+    return { error: "Ya hay una cuenta con ese email. Tocá «Ya tengo cuenta» e iniciá sesión." };
+  }
+  return { sesion: data.session }; // null si hay que confirmar el email
+}
+
+// ----- Mi boutique (Día 12) -----
+
+// La boutique de la cuenta que inició sesión. Las reglas RLS solo dejan ver la propia,
+// por eso no hace falta filtrar: llega una fila o ninguna (cuenta nueva).
+async function leerBoutiqueNube() {
+  const { data, error } = await clienteNube
+    .from("boutiques")
+    .select("nombre, ruc, telefono, direccion")
+    .maybeSingle();
+  if (error) return { error: explicarError(error) };
+  return { boutique: data }; // null = todavía no la configuró
+}
+
+// INSERT la primera vez, UPDATE las siguientes. "dueno" lo pone la base (auth.uid()).
+async function guardarBoutiqueNube(datos, esNueva) {
+  const consulta = esNueva
+    ? clienteNube.from("boutiques").insert(datos)
+    : clienteNube.from("boutiques").update(datos).eq("dueno", await idUsuarioActual());
+  const { error } = await consulta;
+  if (error) return { error: explicarError(error) };
+  return {};
+}
+
+// El id de la cuenta (el mismo que la base guarda en la columna "dueno")
+async function idUsuarioActual() {
+  const sesion = await sesionActual();
+  return sesion?.user?.id ?? null;
 }
 
 // ----- Lectura -----
 
-// Las variantes, en orden de alta y después por SKU (modelo, talle, color)
+// Las variantes, en orden de alta y después por SKU (modelo, talle, color).
+// Día 12: no hace falta filtrar por boutique: las reglas RLS de la base solo devuelven las propias.
 async function leerPrendasNube() {
   const { data, error } = await clienteNube
     .from("prendas")
@@ -83,8 +136,8 @@ async function leerPrendasNube() {
 async function leerVentasNube() {
   const { data, error } = await clienteNube
     .from("ventas")
-    .select("numero, creada, descuento_pct, subtotal, descuento, total, venta_renglones(nombre, precio, cantidad)")
-    .order("numero", { ascending: false })
+    .select("numero:nro, creada, descuento_pct, subtotal, descuento, total, venta_renglones(nombre, precio, cantidad)") // Día 12: nro = número de ESTA boutique
+    .order("nro", { ascending: false })
     .limit(30);
   if (error) return { error: explicarError(error) };
   return { ventas: data };
@@ -116,14 +169,14 @@ async function altaPrendaNube(prenda) {
     precio: prenda.precio,
     foto: prenda.foto,
     sku: prenda.sku,
-    codigo_barras: prenda.codigoBarras,
+    codigo_barras: prenda.codigoBarras, // Día 12: null si no tiene (es opcional)
     stock_minimo: prenda.stockMinimo,
     stock: prenda.stock,
   });
   if (!error) return {};
   if (error.code === "23505") {
     // 23505 = valor repetido: otra caja guardó el mismo SKU o código hace un momento
-    return { error: { sinConexion: false, texto: "Ese SKU o código de barras ya existe (lo acaba de cargar otra sesión)." } };
+    return { error: { sinConexion: false, texto: "Ese SKU o código de barras ya existe en tu boutique (lo acaba de cargar otra sesión)." } };
   }
   return { error: explicarError(error) };
 }
@@ -146,9 +199,9 @@ async function leerProveedoresNube() {
 async function leerComprasNube() {
   const { data, error } = await clienteNube
     .from("compras")
-    .select("numero, fecha, factura, total, creada, proveedor, proveedores(nombre, ruc), " +
+    .select("numero:nro, fecha, factura, total, creada, proveedor, proveedores(nombre, ruc), " + // Día 12: nro por boutique
             "compra_renglones(prenda_id, cantidad, costo_unitario, subtotal, prendas(nombre, talle, color, sku))")
-    .order("numero", { ascending: false })
+    .order("nro", { ascending: false })
     .limit(200);
   if (error) return { error: explicarError(error) };
   return { compras: data };
@@ -185,14 +238,17 @@ async function registrarCompraNube(idOperacion, proveedor, fecha, factura, rengl
 // Supabase avisa por una conexión abierta (WebSocket) cada vez que cambia una prenda,
 // se registra una venta o una compra, o se carga un proveedor, en CUALQUIER sesión. Así las otras pantallas se actualizan sin recargar.
 // alCambiar: función que vuelve a leer los datos. alEstado: recibe true/false (conectado o no).
-function escucharCambios(alCambiar, alEstado) {
+// Día 12: dueno = id de la cuenta. El filtro pide SOLO los cambios de esta boutique
+// (además, Supabase revisa las reglas RLS antes de mandar cada aviso).
+function escucharCambios(alCambiar, alEstado, dueno) {
+  const deEstaBoutique = `dueno=eq.${dueno}`;
   return clienteNube
-    .channel("boutique-cambios")
-    .on("postgres_changes", { event: "*", schema: "public", table: "prendas" }, alCambiar)
-    .on("postgres_changes", { event: "INSERT", schema: "public", table: "ventas" }, alCambiar)
+    .channel(`boutique-${dueno}`)
+    .on("postgres_changes", { event: "*", schema: "public", table: "prendas", filter: deEstaBoutique }, alCambiar)
+    .on("postgres_changes", { event: "INSERT", schema: "public", table: "ventas", filter: deEstaBoutique }, alCambiar)
     // Día 11: compras nuevas (el stock que suben llega por "prendas") y proveedores nuevos
-    .on("postgres_changes", { event: "INSERT", schema: "public", table: "compras" }, alCambiar)
-    .on("postgres_changes", { event: "INSERT", schema: "public", table: "proveedores" }, alCambiar)
+    .on("postgres_changes", { event: "INSERT", schema: "public", table: "compras", filter: deEstaBoutique }, alCambiar)
+    .on("postgres_changes", { event: "INSERT", schema: "public", table: "proveedores", filter: deEstaBoutique }, alCambiar)
     .subscribe((estado) => alEstado(estado === "SUBSCRIBED"));
 }
 

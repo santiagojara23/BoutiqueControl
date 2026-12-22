@@ -1643,6 +1643,115 @@ button.reponer {
    Estas reglas solo valen al imprimir o guardar como PDF.
    Se oculta todo menos el comprobante, y dentro del comprobante se oculta el botón.
    No cambian ningún dato: solo cambian qué se ve en el papel. */
+/* ===== Día 12: versión piloto (crear cuenta, mi boutique, primeros pasos) ===== */
+
+.pestanas[hidden],
+.primeros-pasos[hidden],
+.campo[hidden] {
+  display: none !important;
+}
+
+/* "¿Primera vez? Crear una cuenta" y el enlace a la guía, debajo del formulario de acceso */
+.acceso-cambiar {
+  margin: 14px 0 0;
+  text-align: center;
+  color: var(--texto-suave);
+}
+
+.acceso-cambiar a,
+.pie a {
+  font-weight: 700;
+  color: var(--celeste);
+}
+
+/* " / Nombre de la boutique" pegado a "BoutiqueControl" (la etiqueta separa sus partes con gap) */
+#nombre-boutique {
+  margin-left: -12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Con un nombre largo, la barrita celeste no se achica */
+.etiqueta .barra {
+  flex: 0 0 auto;
+}
+
+.boutique {
+  max-width: 640px;
+}
+
+.boutique-intro {
+  margin: 0 0 16px;
+  font-size: 1rem;
+}
+
+.primeros-pasos {
+  margin-bottom: 20px;
+  border-color: var(--celeste);
+}
+
+.primeros-pasos-encabezado {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.primeros-pasos h2 {
+  margin: 0;
+}
+
+.lista-primeros-pasos {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: paso;
+}
+
+.lista-primeros-pasos li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 6px 0;
+  border-top: 1px solid var(--azul-borde);
+  counter-increment: paso;
+}
+
+/* Número del paso en un círculo; cuando está hecho, una tilde verde */
+.lista-primeros-pasos li::before {
+  content: counter(paso);
+  display: grid;
+  flex: 0 0 28px;
+  place-items: center;
+  height: 28px;
+  font-weight: 900;
+  color: var(--azul-noche);
+  background: var(--celeste);
+  border-radius: 50%;
+}
+
+.lista-primeros-pasos li.hecho::before {
+  content: "✓";
+  background: #b7f0c8;
+}
+
+.lista-primeros-pasos li.hecho span {
+  color: var(--texto-suave);
+  text-decoration: line-through;
+}
+
+.lista-primeros-pasos span {
+  flex: 1;
+}
+
+.lista-primeros-pasos .ir-paso {
+  flex: 0 0 auto;
+  width: auto;
+  margin: 0;
+  padding: 8px 18px;
+}
+
 @media print {
   @page {
     margin: 15mm;
@@ -1664,6 +1773,8 @@ button.reponer {
   .compra,
   .proveedores,
   .historial-compras,
+  .boutique,
+  .primeros-pasos,
   main.tarjeta,
   .alta-prenda,
   .catalogo,

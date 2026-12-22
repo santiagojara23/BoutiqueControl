@@ -14,6 +14,7 @@ Clienta: Ana Lucía (boutique). Datos ficticios.
 - **Desafío 09:** ventas en la nube (Supabase): un solo stock para la computadora y el celular, que se actualiza solo; historial de ventas; app instalable desde Chrome y versiones nuevas sin reinstalar.
 - **Desafío 10:** la misma venta de 12 prendas en la mitad del tiempo (de 2:00 a 0:57): tocar la tarjeta suma al carrito, botones − y + y una barra para ir a cobrar.
 - **Desafío 11:** compras a proveedores que suben el stock (todo o nada, sin repetir), proveedores, historial de compras con filtros, alertas de reposición y pestañas.
+- **Desafío 12:** versión piloto: cada persona crea su cuenta y su boutique, con sus datos separados; primeros pasos y guía de uso.
 
 ## Cómo abrirla
 Desde el día 09 la caja se usa desde su dirección en internet, **https://boutiquecontrol.santiagojara23.workers.dev**, y pide iniciar sesión. Se puede instalar como app desde Chrome (ver «Desafío 09»).
@@ -23,12 +24,15 @@ Para probarla en la computadora sin publicar: `python3 -m http.server 8765` en e
 - `index.html`: estructura de la página (campos, botones, zona de resultado).
 - `estilos.css`: diseño visual.
 - `compras.js`: pestañas, proveedores, compras, historial de compras y alertas (ver «Desafío 11»).
+- `boutique.js`: configuración de la boutique y primeros pasos (ver «Desafío 12»).
+- `guia.html`: guía para la persona que prueba el piloto.
+- `supabase/migracion-dia-12.sql`: separa los datos por boutique (día 12; se corre después de la del día 11).
 - `supabase/migracion-dia-11.sql`: tablas de proveedores y compras, y la compra todo-o-nada (día 11; se corre después de `esquema.sql`).
 - `supabase/esquema.sql`: la base en la nube (día 09): tablas, las 7 variantes de fábrica, permisos y la venta todo-o-nada. Reemplaza a `prendas.js`.
 - `nube.js`, `version.js`, `sw.js`, `manifest.webmanifest`, `_headers`, `iconos/` y `vendor/`: conexión con la nube, versión, instalación como app y publicación (ver «Desafío 09»).
 - `fotos/`: una foto por cada prenda de fábrica (dibujos propios, sin derechos de terceros ni marcas de agua). Desde el día 09, las prendas nuevas se dan de alta desde la página y se guardan en la nube.
 - `app.js`: arma las tarjetas de prendas, filtra con el buscador, da de alta prendas nuevas con foto, carga el precio, valida, maneja el carrito (agregar, juntar, cambiar cantidad, quitar, total, descuento), lo muestra en pantalla, arma el comprobante y maneja los botones.
-- `evidencias/`: capturas de las pruebas del día 01. Las de cada día siguiente están en `evidencias/dia-02/`, `evidencias/dia-03/`, `evidencias/dia-04/`, `evidencias/dia-05/`, `evidencias/dia-06/`, `evidencias/dia-07/`, `evidencias/dia-08/`, `evidencias/dia-09/`, `evidencias/dia-10/` y `evidencias/dia-11/`.
+- `evidencias/`: capturas de las pruebas del día 01. Las de cada día siguiente están en `evidencias/dia-02/`, `evidencias/dia-03/`, `evidencias/dia-04/`, `evidencias/dia-05/`, `evidencias/dia-06/`, `evidencias/dia-07/`, `evidencias/dia-08/`, `evidencias/dia-09/`, `evidencias/dia-10/`, `evidencias/dia-11/` y `evidencias/dia-12/`.
 - `estudio/`: registro de estudio de cada desafío.
 
 ## Reglas
@@ -745,6 +749,77 @@ La captura `05` es de la primera corrida. El mensaje decía «Bombacha Encaje TS
 - **Programación, pruebas y documentación:** alrededor de 1 h, de las 14:07 a las 15:30 (hora de Paraguay) del 21/12.
 - Incluye unos minutos de espera mientras se corría la migración en Supabase.
 - La meta era 3 h.
+
+## Desafío 12: versión piloto para una boutique real
+
+### Lo que pidió
+Que una persona que trabaja en una boutique pueda entrar con su propia cuenta, cargar los datos de su negocio desde cero y usar la app sin ayuda, con sus datos separados de los de desarrollo y de los de otros usuarios. Es una prueba piloto: no es facturación fiscal ni reemplaza el sistema de la boutique.
+
+**Entrar:** https://boutiquecontrol.santiagojara23.workers.dev · **Guía para el usuario:** https://boutiquecontrol.santiagojara23.workers.dev/guia.html
+
+### Cómo se usa
+1. **Crear una cuenta** con email y contraseña (mínimo 8 caracteres).
+2. **Configurar la boutique:** nombre (obligatorio), RUC, teléfono y dirección. Salen en el comprobante.
+3. **Inventario → Nueva prenda:** una por cada talle y color, con su precio y stock.
+4. **Proveedores:** cargar al menos uno.
+5. **Compra:** proveedor, factura y prendas con cantidad y costo. Al confirmar, sube el stock.
+6. **Venta:** tocar las prendas, confirmar, y «Imprimir comprobante» → Guardar como PDF.
+7. **Historiales y alertas:** qué se compró, qué se vendió y qué hay que reponer.
+
+La tarjeta «Primeros pasos» muestra qué falta y se marca sola. Con la misma cuenta en el celular y la computadora, los cambios se ven en los dos sin recargar.
+
+### Cómo se separan los datos
+Todas las boutiques comparten las mismas tablas, pero cada fila tiene una columna **`dueno`** con el id de la cuenta que la cargó.
+
+```
+auth.users (cuentas, las maneja Supabase)
+   └── boutiques (dueno = clave primaria: una boutique por cuenta)
+   └── prendas · proveedores · compras · compra_renglones · ventas · venta_renglones   (dueno)
+```
+
+- **La separación la hace la base, no la pantalla.** Las reglas RLS dicen `using (dueno = auth.uid())`: aunque alguien modifique el JavaScript y pida «todas las prendas», la base solo devuelve las suyas.
+- **`dueno` no lo manda la pantalla:** es `default auth.uid()`, o sea, lo completa la base con la cuenta que inició sesión.
+- **Las funciones `registrar_venta` y `registrar_compra` son `security definer`**, así que RLS no las frena. Por eso revisan ellas mismas `dueno = v_yo` en cada consulta.
+- **Lo que no se puede repetir (SKU, código de barras, RUC de proveedor) ahora es por boutique:** `unique (dueno, sku)`. Dos boutiques pueden usar el mismo SKU.
+- **Numeración propia:** `numero` sigue siendo la clave interna y `nro` es el que se ve. La primera venta de cada boutique es la N° 1.
+
+### Migración sin perder datos
+`supabase/migracion-dia-12.sql` agrega la columna vacía, le asigna los datos que ya existían a la cuenta demo (UPDATE) y recién ahí la hace obligatoria (`not null`). Va entre `begin` y `commit`, y se puede correr dos veces. Además, en Supabase hay que activar «Allow new users to sign up» y desactivar «Confirm email».
+
+### Errores corregidos
+| Error | Qué pasaba | Arreglo |
+|---|---|---|
+| **Costos distintos (día 11)** | La misma prenda agregada a dos costos quedaba en un renglón y el segundo costo pisaba al primero: 5 a 100.000 + 3 a 110.000 daba 880.000 en vez de 830.000 | Un renglón por prenda **y costo**; el stock suma los dos |
+| **Datos en pantalla al salir** | Al cambiar de cuenta en el mismo equipo podían quedar datos de la anterior | «Salir» vacía la memoria, lo dibujado y los formularios, y descarta respuestas en camino |
+| **Salir cerraba todos los equipos** | «Salir» en el celular también cerraba la sesión de la compu | `signOut({ scope: "local" })` |
+| **Lecturas cruzadas** | Una lectura vieja que llegaba tarde podía pisar el stock nuevo | Solo se usa la última lectura pedida |
+| **Falla al leer** | Decía «En línea» y la lista vacía parecía una pérdida de datos | Dice «Sin conexión» y aclara que las prendas no se borraron |
+
+### Decisiones para confirmar con el cliente en la demostración
+- **Una cuenta = una boutique.** Los empleados comparten la cuenta; no hay usuarios con permisos distintos.
+- **El código de barras es opcional**, porque no todas las prendas lo traen. El SKU sigue siendo obligatorio.
+- **Las cuentas se crean sin confirmar el email**, porque el correo gratuito de Supabase no llega a otras personas. Consecuencias: quien tenga el enlace puede crear una cuenta, y la contraseña olvidada no se puede recuperar por correo.
+- **Las prendas no se editan ni se borran desde la app** (igual que antes): un precio mal cargado se corrige escribiéndolo en la venta.
+
+### Pruebas del día 12
+Base real, dos cuentas nuevas, celular (Pixel 7 simulado) y computadora: **48 controles, todos bien** (`prueba12.js`). Regresión del día 10: 17 de 17. La migración se probó antes en una base local (`prueba-sql.sh`): mismas cantidades de prendas, ventas, compras y stock antes y después.
+
+| Caso | Resultado obtenido | Captura |
+|---|---|---|
+| Contraseña corta, contraseñas distintas, email mal escrito | ✅ Un mensaje claro para cada uno | `02-crear-cuenta-compu.png` |
+| Cuenta nueva | ✅ Pide configurar la boutique y empieza con 0 prendas, ventas, proveedores y compras | `03-configurar-boutique-compu.png`, `04-primeros-pasos-compu.png` |
+| Prenda sin código de barras; SKU igual a uno de la demo | ✅ Se aceptan | — |
+| SKU repetido en la misma boutique | ✅ Rechazado | — |
+| Compra: Vestido 7 a 100.000 + 3 a 110.000, Blusa 4 a 60.000 | ✅ 3 renglones, Gs. 1.270.000, Vestido 0 → 10, Blusa 1 → 5 | `05-compra-dos-costos-celu.png` |
+| Doble clic en «Confirmar compra» y reenvío del mismo pedido | ✅ Un solo envío; el reenvío vuelve «repetida» | — |
+| Stock en el otro equipo después de la compra | ✅ Sin recargar | `06-inventario-despues-compra-compu.png` |
+| Venta con 10% de descuento y doble clic | ✅ Venta N° 1, Gs. 612.000, una sola; Vestido 10 → 8 en el celular | `07-venta-y-comprobante-compu.png` |
+| Comprobante en PDF | ✅ Con los datos de la boutique | `08-comprobante-venta-1.pdf` |
+| Historial filtrado y alertas | ✅ | `09-historial-compras-compu.png`, `10-alertas-compu.png` |
+| La boutique B pide todas las prendas directo a la base | ✅ 0 filas | `11-boutique-b-vacia-compu.png` |
+| B intenta vender o cambiar el stock de una prenda de A | ✅ Rechazado; el stock de A no cambia | — |
+| Cuenta demo después de migrar | ✅ Conserva sus 37 prendas | — |
+| Salir de A y entrar con B en el mismo equipo | ✅ No queda ningún dato de A, ni oculto | — |
 
 ## Pruebas realizadas (día 01)
 | Caso | Precio | Cantidad | Resultado |

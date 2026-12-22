@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Guía para empezar · BoutiqueControl</title>
+  <link rel="icon" href="iconos/icono-192.png">
+  <!-- Día 12: guía para la persona que prueba el piloto. Página sola, sin programa:
+       se lee en el celular o se imprime. -->
+  <style>
+    :root { --azul: #0b2545; --celeste: #2bb3cc; --suave: #51637a; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "Lato", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+           line-height: 1.55; color: #1d2b3a; background: #f2f6fa; }
+    main { max-width: 720px; margin: 0 auto; padding: 24px 18px 48px; }
+    header { padding: 22px 20px; color: #fff; background: var(--azul); border-radius: 16px; }
+    header p { margin: 4px 0 0; color: #b9cde3; }
+    a { overflow-wrap: anywhere; }
+    h1 { margin: 0; font-size: 1.6rem; }
+    h2 { margin: 30px 0 8px; font-size: 1.2rem; color: var(--azul); }
+    .boton { display: inline-block; margin-top: 14px; padding: 12px 20px; font-weight: 700;
+             color: var(--azul); background: #5fd3e6; border-radius: 10px; text-decoration: none; }
+    .paso { margin: 14px 0; padding: 16px 18px; background: #fff; border-left: 6px solid var(--celeste); border-radius: 12px; }
+    .paso h3 { margin: 0 0 6px; font-size: 1.05rem; }
+    .paso ol, .paso ul { margin: 6px 0 0; padding-left: 20px; }
+    .aviso { padding: 14px 18px; background: #fff7e0; border: 1px solid #f0d58a; border-radius: 12px; }
+    .ejemplo { color: var(--suave); }
+    b.p { padding: 1px 6px; background: #e3f6fa; border-radius: 6px; }
+    @media print { body { background: #fff; } .boton { display: none; } .paso { break-inside: avoid; } }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>BoutiqueControl · Guía para empezar</h1>
+    <p>Versión piloto para probar en tu boutique: stock, compras a proveedores, ventas y comprobante.</p>
+    <a class="boton" href="./">Abrir BoutiqueControl</a>
+  </header>
+
+  <p><b>Enlace:</b> <a href="https://boutiquecontrol.santiagojara23.workers.dev">https://boutiquecontrol.santiagojara23.workers.dev</a><br>
+     Funciona en el celular y en la computadora. Con la misma cuenta, lo que hacés en uno aparece solo en el otro.</p>
+
+  <div class="aviso">
+    <b>Es una prueba piloto.</b> El comprobante es interno: <b>no es una factura</b> ni reemplaza tu sistema de trabajo.
+    Cargá datos de tu negocio (prendas, precios, stock, proveedores). <b>No cargues datos personales ni bancarios de tus clientas.</b>
+  </div>
+
+  <h2>Los primeros 5 minutos</h2>
+
+  <div class="paso">
+    <h3>1. Creá tu cuenta</h3>
+    <ol>
+      <li>Abrí el enlace y tocá <b class="p">Crear una cuenta</b>.</li>
+      <li>Escribí tu email y una contraseña de al menos 8 caracteres (dos veces).</li>
+      <li>Tocá <b class="p">Crear cuenta</b>. <b>Anotá la contraseña</b>: por ahora no se puede recuperar por correo.</li>
+    </ol>
+    <p class="ejemplo">Tus datos son solo tuyos: otras cuentas no ven tus prendas, compras ni ventas.</p>
+  </div>
+
+  <div class="paso">
+    <h3>2. Configurá tu boutique</h3>
+    <p>Poné el nombre (obligatorio) y, si querés, RUC, teléfono y dirección. Salen en el comprobante. Se cambian después en <b class="p">Mi boutique</b>.</p>
+  </div>
+
+  <div class="paso">
+    <h3>3. Cargá tus prendas</h3>
+    <p>En <b class="p">Inventario</b> → <b>Nueva prenda</b> (abajo de todo) → <b>Guardar prenda</b>. <b>Cada talle y color es una prenda aparte</b> (Jean Mom 36 Negro y Jean Mom 38 Negro son dos).</p>
+    <ul>
+      <li><b>Nombre, categoría, talle, color y precio de venta.</b> <span class="ejemplo">Ej: Vestido Lino · Vestido · M · Blanco · 250.000</span></li>
+      <li><b>SKU:</b> un código corto tuyo, distinto para cada prenda. <span class="ejemplo">Ej: VL-M-BLA</span></li>
+      <li><b>Código de barras:</b> opcional (si la etiqueta lo trae).</li>
+      <li><b>Stock:</b> cuántas tenés hoy. <b>Stock mínimo:</b> desde cuántas querés que te avise para reponer.</li>
+      <li><b>Foto:</b> opcional.</li>
+    </ul>
+  </div>
+
+  <div class="paso">
+    <h3>4. Cargá tus proveedores</h3>
+    <p>En <b class="p">Proveedores</b>: nombre o razón social, RUC (con guion: 80012345-6), teléfono, contacto y observaciones.</p>
+  </div>
+
+  <div class="paso">
+    <h3>5. Registrá una compra (cuando llega mercadería)</h3>
+    <ol>
+      <li>En <b class="p">Compra</b> elegí el proveedor, la fecha y el número de factura.</li>
+      <li>Elegí la prenda, escribí la cantidad y el costo por unidad, y tocá <b>Agregar a la compra</b>. Repetí con cada prenda.</li>
+      <li>Revisá la columna Stock (cómo queda) y el total. Tocá <b class="p">Confirmar compra</b>.</li>
+    </ol>
+    <p class="ejemplo">Si la misma prenda vino a dos costos distintos, agregala dos veces: queda en dos renglones y el stock suma las dos cantidades.
+      Tocar dos veces «Confirmar» no la carga dos veces.</p>
+  </div>
+
+  <div class="paso">
+    <h3>6. Hacé una venta y su comprobante</h3>
+    <ol>
+      <li>En <b class="p">Venta</b>, buscá la prenda escribiendo 2 o 3 letras y <b>tocá la tarjeta</b>: suma 1. Con <b>−</b> y <b>+</b> cambiás la cantidad.</li>
+      <li>Si hay descuento, escribí el porcentaje y tocá <b>Aplicar descuento</b>.</li>
+      <li>Tocá <b class="p">Ir a cobrar</b> y después <b class="p">Confirmar venta</b>: el stock baja en ese momento.</li>
+      <li>Tocá <b>Imprimir comprobante</b> y elegí <b>Guardar como PDF</b> (o tu impresora).</li>
+      <li>Para la próxima clienta, tocá <b class="p">Nueva venta</b>.</li>
+    </ol>
+  </div>
+
+  <div class="paso">
+    <h3>7. Consultá tus movimientos y qué reponer</h3>
+    <ul>
+      <li><b class="p">Historial ventas</b>: cada venta con su número, fecha, prendas y total.</li>
+      <li><b class="p">Historial compras</b>: filtrá por fecha, proveedor, prenda o factura; tocá una compra para ver el detalle.</li>
+      <li><b class="p">Inventario</b>: las <b>alertas de reposición</b> (rojo = agotada, amarillo = llegó al mínimo) y el catálogo con el stock de cada prenda.</li>
+    </ul>
+  </div>
+
+  <h2>Para usarlo mejor</h2>
+  <ul>
+    <li><b>Instalarlo en el celular:</b> en Chrome, menú ⋮ → <b>Agregar a la pantalla principal</b>. Queda como una app.</li>
+    <li><b>Celular y computadora a la vez:</b> entrá con la misma cuenta en los dos. Arriba dice «En línea · cambios en tiempo real» y el stock se actualiza solo.</li>
+    <li><b>Sin internet</b> se puede mirar, pero <b>no se confirman ventas ni compras</b> (así nunca quedan a medias). Cuando vuelve internet, confirmá de nuevo.</li>
+    <li><b>Versión nueva:</b> si aparece «Hay una versión nueva del programa», tocá <b>Actualizar</b>. Tus datos no se pierden.</li>
+  </ul>
+
+  <h2>Si algo no sale</h2>
+  <ul>
+    <li><b>«Email o contraseña incorrectos»:</b> revisá mayúsculas y el email. Si la olvidaste, avisale a quien te pasó el enlace.</li>
+    <li><b>«No alcanza el stock»:</b> registrá primero la compra de esa prenda o corregí la cantidad.</li>
+    <li><b>«Ya hay una prenda con el SKU…»:</b> cada prenda necesita su propio SKU.</li>
+    <li><b>«La factura … ya está registrada»:</b> esa factura de ese proveedor ya se cargó; mirala en Historial compras.</li>
+  </ul>
+  <p class="ejemplo">BoutiqueControl · Versión piloto 12.0.0 · Comprobante interno sin validez fiscal.</p>
+</main>
+</body>
+</html>

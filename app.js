@@ -9,6 +9,7 @@
 // Día 08: catálogo con SKU, código de barras y stock de cada variante.
 // Día 09: las prendas, el stock y las ventas están en una base en la nube (Supabase, ver nube.js).
 //   La venta se confirma en la nube (todo o nada) y los cambios se ven en todos los equipos sin recargar.
+// Día 12: versión piloto. Cada cuenta es una boutique con sus propios datos (ver boutique.js).
 
 // Referencias a los elementos de la página
 const formulario = document.getElementById("formulario");
@@ -405,6 +406,15 @@ function filtrarPrendas() {
     const seMuestra = coincide(prenda, busqueda);
     tarjeta.hidden = !seMuestra;
     if (seMuestra) cantidadVisibles = cantidadVisibles + 1;
+  }
+
+  // Día 12: cuenta nueva, todavía sin prendas
+  if (prendas.length === 0) {
+    textoResultados.hidden = false;
+    textoResultados.textContent = errorDatos
+      ? "No se pudieron leer tus prendas. No se borraron: revisá internet y volvé a abrir la app."
+      : "Todavía no cargaste prendas. Andá a la pestaña «Inventario» → «Nueva prenda».";
+    return;
   }
 
   // Aviso de resultados: solo cuando hay algo escrito
@@ -1040,6 +1050,13 @@ campoDescuento.addEventListener("input", () => {
 // "Nueva venta": vacía el carrito, el descuento y el formulario para la siguiente clienta
 botonNuevaCompra.addEventListener("click", () => {
   if (enviandoVenta) return; // Día 09: esperar la respuesta de la nube
+  empezarVentaNueva();
+  campoBuscar.focus();
+});
+
+// Deja la caja lista para otra clienta. Día 12: también se usa al salir de la cuenta,
+// para que la próxima persona que entre en este equipo no vea el carrito de la anterior.
+function empezarVentaNueva() {
   ventaConfirmada = null; // Día 09: la próxima venta empieza sin confirmar
   operacionPendiente = null;
   ocultarEstadoVenta();
@@ -1052,8 +1069,7 @@ botonNuevaCompra.addEventListener("click", () => {
   limpiarFormulario();
   ocultarMensaje();
   ocultarAvisoCarrito();
-  campoBuscar.focus();
-});
+}
 
 // Día 06: "Imprimir comprobante" abre la ventana de impresión del navegador
 // (ahí se puede elegir la impresora o "Guardar como PDF").
@@ -1103,10 +1119,11 @@ function leerSku(texto) {
 
 // Día 08: lee el código de barras. Es TEXTO hecho solo de dígitos (entre 8 y 14),
 // así «0078910000083» conserva los ceros del principio. Tampoco se puede repetir.
+// Día 12: es OPCIONAL (muchas boutiques no usan lector). Vacío = null en la base.
 function leerCodigoBarras(texto) {
   const limpio = texto.trim();
   if (limpio === "") {
-    return { error: "Falta completar el código de barras (ej: 0078910000083)." };
+    return { valor: null };
   }
   if (!/^\d{8,14}$/.test(limpio)) {
     return { error: "El código de barras debe tener solo números, entre 8 y 14 (ej: 0078910000083)." };
@@ -1152,12 +1169,10 @@ async function prepararFoto(archivo) {
 }
 
 // Inventa un id que no use ninguna otra prenda: "nueva-1765800000000"
+// Día 12: con muchas boutiques en la misma base, el id lleva un UUID (aleatorio, de 36 caracteres):
+// dos personas que cargan una prenda en el mismo milisegundo no pueden chocar.
 function crearIdPrenda() {
-  let numero = Date.now();
-  while (todasLasPrendas().some((p) => p.id === `nueva-${numero}`)) {
-    numero = numero + 1;
-  }
-  return `nueva-${numero}`;
+  return `nueva-${crypto.randomUUID()}`;
 }
 
 // Mensajes del alta (mismo estilo que los de la venta)
@@ -1383,11 +1398,28 @@ function mostrarHistorial() {
 // Lee prendas y ventas de la nube y vuelve a dibujar la caja, el catálogo y el historial.
 // Día 11: después lee también proveedores y compras (cargarDatosCompras, en compras.js).
 // El carrito NO se toca: es la venta que Ana está armando en ESTE equipo.
+let errorDatos = null; // Día 12: texto del último error al leer los datos (null = se leyeron bien)
+let numeroSesion = 0; // Día 12: cambia al salir; sirve para descartar respuestas de la cuenta anterior
+let ultimaLectura = 0; // Día 12: si dos lecturas se cruzan, solo vale la más nueva
 async function cargarDatos() {
+  const pedidaPor = numeroSesion;
+  ultimaLectura = ultimaLectura + 1;
+  const estaLectura = ultimaLectura;
   const [prendas, ventas] = await Promise.all([leerPrendasNube(), leerVentasNube()]);
+  if (pedidaPor !== numeroSesion) return; // se cerró la sesión mientras llegaban los datos
+  if (estaLectura !== ultimaLectura) return; // hay otra lectura más nueva en camino: esta trae datos viejos
   if (prendas.error || ventas.error) {
-    mostrarConexion(false, (prendas.error || ventas.error).texto);
+    errorDatos = (prendas.error || ventas.error).texto;
+    mostrarConexion(false, errorDatos);
+    filtrarPrendas(); // Día 12: que no parezca que las prendas se borraron
     return;
+  }
+  errorDatos = null;
+  mostrarConexion(navigator.onLine);
+  // Día 12: si al abrir no se pudo leer la boutique (sin internet), se lee ahora
+  if (!boutiqueActual && !primeraConfiguracion) {
+    await cargarBoutique();
+    if (pedidaPor !== numeroSesion) return;
   }
   prendasNube = prendas.prendas;
   ventasNube = ventas.ventas;
@@ -1395,6 +1427,8 @@ async function cargarDatos() {
   mostrarCatalogo();
   mostrarHistorial();
   await cargarDatosCompras(); // Día 11: proveedores, compras y alertas (compras.js)
+  if (pedidaPor !== numeroSesion) return;
+  mostrarPrimerosPasos(); // Día 12: qué le falta hacer a una boutique nueva (boutique.js)
 }
 
 // Cuando la nube avisa varios cambios seguidos (una venta cambia stock y ventas),
@@ -1407,6 +1441,11 @@ function recargarPronto() {
 
 let tiempoRealActivo = false;
 function mostrarConexion(enLinea, detalle) {
+  // Día 12: si los datos no se pudieron leer, no decir "En línea" aunque haya internet
+  if (enLinea && errorDatos) {
+    enLinea = false;
+    detalle = errorDatos;
+  }
   if (!enLinea || !navigator.onLine) {
     textoEstadoConexion.className = "estado-conexion sin-conexion";
     textoEstadoConexion.textContent = `● Sin conexión${detalle ? ` (${detalle})` : ""}: no se pueden confirmar ventas`;
@@ -1416,7 +1455,10 @@ function mostrarConexion(enLinea, detalle) {
   textoEstadoConexion.textContent = tiempoRealActivo ? "● En línea · cambios en tiempo real" : "● En línea · conectando tiempo real…";
 }
 
-window.addEventListener("online", () => { mostrarConexion(true); cargarDatos(); });
+window.addEventListener("online", async () => {
+  mostrarConexion(true);
+  if (await sesionActual()) await cargarDatos();
+});
 window.addEventListener("offline", () => mostrarConexion(false));
 // Al volver a la app (por ejemplo, desde otra app del celular), se lee todo de nuevo
 document.addEventListener("visibilitychange", () => {
@@ -1433,16 +1475,22 @@ async function entrarALaApp(sesion) {
   barraSesion.hidden = false;
   textoUsuario.textContent = sesion.user.email;
   mostrarConexion(navigator.onLine);
+  // Día 12: primero la boutique. Una cuenta nueva solo ve "Mi boutique" hasta guardarla.
+  const configurada = await cargarBoutique(); // boutique.js
+  if (!configurada) return;
   await cargarDatos();
   dejarDeEscuchar(canalCambios);
   canalCambios = escucharCambios(recargarPronto, (conectado) => {
     tiempoRealActivo = conectado;
     mostrarConexion(navigator.onLine);
     if (conectado) recargarPronto(); // por si algo cambió mientras estaba desconectado
-  });
+  }, sesion.user.id);
 }
 
 function mostrarAcceso() {
+  numeroSesion = numeroSesion + 1;
+  errorDatos = null;
+  clearTimeout(esperaRecarga);
   dejarDeEscuchar(canalCambios);
   canalCambios = null;
   contenedorApp.hidden = true;
@@ -1451,6 +1499,56 @@ function mostrarAcceso() {
   prendasNube = [];
   ventasNube = [];
   vaciarDatosCompras(); // Día 11 (compras.js)
+  // Día 12: no dejar nada de la cuenta anterior en pantalla (otra persona puede entrar después)
+  // Primero las tarjetas: limpiar el buscador las recorre y busca cada prenda en prendasNube, ya vacía.
+  crearTarjetasPrendas();
+  empezarVentaNueva();
+  formAlta.reset();
+  mostrarVistaPrevia();
+  ocultarMensajeAlta();
+  mostrarCatalogo();
+  mostrarHistorial();
+  vaciarBoutique(); // boutique.js
+}
+
+// Día 12: el formulario de acceso tiene dos modos: "entrar" (cuenta que ya existe)
+// y "crear" (cuenta nueva = boutique nueva, empieza sin datos).
+const campoAccesoClave2 = document.getElementById("acceso-clave2");
+const campoClave2 = document.getElementById("campo-acceso-clave2");
+const tituloAcceso = document.getElementById("titulo-acceso");
+const textoPreguntaAcceso = document.getElementById("acceso-pregunta");
+const botonModoAcceso = document.getElementById("acceso-modo");
+let modoAcceso = "entrar";
+
+function cambiarModoAcceso(modo) {
+  modoAcceso = modo;
+  const crear = modo === "crear";
+  tituloAcceso.textContent = crear ? "Crear cuenta" : "Iniciar sesión";
+  botonEntrar.textContent = crear ? "Crear cuenta" : "Entrar";
+  campoClave2.hidden = !crear;
+  campoAccesoClave.autocomplete = crear ? "new-password" : "current-password";
+  textoPreguntaAcceso.textContent = crear ? "¿Ya tenés cuenta?" : "¿Primera vez?";
+  botonModoAcceso.textContent = crear ? "Ya tengo cuenta" : "Crear una cuenta";
+  mensajeAcceso.hidden = true;
+  campoAccesoClave.value = "";
+  campoAccesoClave2.value = "";
+}
+botonModoAcceso.addEventListener("click", () => cambiarModoAcceso(modoAcceso === "crear" ? "entrar" : "crear"));
+
+function mostrarMensajeAcceso(tipo, texto) {
+  mensajeAcceso.className = `mensaje ${tipo}`;
+  mensajeAcceso.textContent = texto;
+  mensajeAcceso.hidden = false;
+}
+
+// Revisa el formulario antes de mandarlo. Devuelve el texto del error o null.
+function revisarAcceso(email, clave) {
+  if (email === "" || clave === "") return "Completá el email y la contraseña.";
+  if (modoAcceso !== "crear") return null;
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return "Revisá el email: tiene que ser como nombre@gmail.com.";
+  if (clave.length < 8) return "La contraseña tiene que tener al menos 8 caracteres.";
+  if (clave !== campoAccesoClave2.value) return "Las dos contraseñas no son iguales.";
+  return null;
 }
 
 formAcceso.addEventListener("submit", async (evento) => {
@@ -1458,22 +1556,27 @@ formAcceso.addEventListener("submit", async (evento) => {
   mensajeAcceso.hidden = true;
   const email = campoAccesoEmail.value.trim();
   const clave = campoAccesoClave.value;
-  if (email === "" || clave === "") {
-    mensajeAcceso.className = "mensaje error";
-    mensajeAcceso.textContent = "Completá el email y la contraseña.";
-    mensajeAcceso.hidden = false;
+  const problema = revisarAcceso(email, clave);
+  if (problema) {
+    mostrarMensajeAcceso("error", problema);
     return;
   }
-  botonEntrar.disabled = true;
-  const resultado = await iniciarSesion(email, clave);
+  botonEntrar.disabled = true; // evita crear la cuenta dos veces con un doble toque
+  const resultado = modoAcceso === "crear" ? await crearCuenta(email, clave) : await iniciarSesion(email, clave);
   botonEntrar.disabled = false;
   if (resultado.error) {
-    mensajeAcceso.className = "mensaje error";
-    mensajeAcceso.textContent = resultado.error;
-    mensajeAcceso.hidden = false;
+    mostrarMensajeAcceso("error", resultado.error);
+    return;
+  }
+  if (!resultado.sesion) {
+    // Solo pasa si en Supabase está activado "Confirm email"
+    cambiarModoAcceso("entrar");
+    mostrarMensajeAcceso("exito", "Cuenta creada. Revisá tu correo y tocá el enlace para confirmarla; después iniciá sesión.");
     return;
   }
   campoAccesoClave.value = "";
+  campoAccesoClave2.value = "";
+  cambiarModoAcceso("entrar");
   await entrarALaApp(resultado.sesion);
 });
 

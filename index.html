@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Carrito · BoutiqueControl</title>
+  <title>BoutiqueControl · Versión piloto</title>
   <!-- Día 09: app instalable (manifiesto, color de la barra e ícono) -->
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#0b2545">
@@ -21,7 +21,8 @@
 
   <div class="contenedor">
     <header class="encabezado">
-      <p class="etiqueta"><span class="barra"></span>BoutiqueControl / Ana Lucía</p>
+      <!-- Día 12: el nombre de la boutique de la cuenta que inició sesión (boutique.js) -->
+      <p class="etiqueta"><span class="barra"></span>BoutiqueControl<span id="nombre-boutique"></span></p>
       <h1>Caja <span>rápida</span></h1>
       <p class="subtitulo">Vendé en <b>Venta</b>, cargá la mercadería que llega en <b>Compra</b> y mirá qué hay que reponer en <b>Inventario</b>. Todo queda en la nube y se ve al instante en todos los equipos abiertos.</p>
     </header>
@@ -42,18 +43,30 @@
     <!-- Día 09: acceso. Sin iniciar sesión no se ve ni se cambia nada (lo controla la base). -->
     <section id="acceso" class="tarjeta acceso" aria-labelledby="titulo-acceso" hidden>
       <h2 id="titulo-acceso">Iniciar sesión</h2>
+      <!-- Día 12: el mismo formulario sirve para entrar o para crear una cuenta nueva.
+           boutique.js cambia el título, el botón y muestra "Repetí la contraseña". -->
       <form id="form-acceso" novalidate>
         <div class="campo">
           <label for="acceso-email">Email</label>
-          <input id="acceso-email" type="email" autocomplete="username" inputmode="email" placeholder="Ej: caja.demo@example.com">
+          <input id="acceso-email" type="email" autocomplete="username" inputmode="email" placeholder="Ej: tu.boutique@gmail.com">
         </div>
         <div class="campo">
           <label for="acceso-clave">Contraseña</label>
           <input id="acceso-clave" type="password" autocomplete="current-password">
         </div>
+        <div class="campo" id="campo-acceso-clave2" hidden>
+          <label for="acceso-clave2">Repetí la contraseña</label>
+          <input id="acceso-clave2" type="password" autocomplete="new-password">
+          <p class="ayuda">Mínimo 8 caracteres. Anotala: por ahora no se puede recuperar por correo.</p>
+        </div>
         <button type="submit" id="entrar" class="principal">Entrar</button>
       </form>
       <div id="mensaje-acceso" class="mensaje" aria-live="polite" hidden></div>
+      <p class="acceso-cambiar">
+        <span id="acceso-pregunta">¿Primera vez?</span>
+        <button type="button" id="acceso-modo" class="enlace">Crear una cuenta</button>
+      </p>
+      <p class="acceso-cambiar"><a href="guia.html" target="_blank" rel="noopener">Guía para empezar (2 minutos)</a></p>
     </section>
 
     <!-- Día 09: todo lo de abajo se muestra solo con la sesión iniciada -->
@@ -68,7 +81,18 @@
       <button type="button" class="pestana" data-ir="proveedores" aria-pressed="false">Proveedores</button>
       <button type="button" class="pestana" data-ir="ventas" aria-pressed="false">Historial ventas</button>
       <button type="button" class="pestana" data-ir="compras" aria-pressed="false">Historial compras</button>
+      <button type="button" class="pestana" data-ir="boutique" aria-pressed="false">Mi boutique</button>
     </nav>
+
+    <!-- Día 12: guía de primeros pasos para una cuenta nueva. Se ve en todas las pestañas
+         hasta completar los 5 pasos (o hasta tocar "Ocultar"). La arma boutique.js. -->
+    <section id="primeros-pasos" class="tarjeta primeros-pasos" aria-labelledby="titulo-primeros-pasos" hidden>
+      <div class="primeros-pasos-encabezado">
+        <h2 id="titulo-primeros-pasos">Primeros pasos</h2>
+        <button type="button" id="ocultar-primeros-pasos" class="enlace">Ocultar</button>
+      </div>
+      <ol id="lista-primeros-pasos" class="lista-primeros-pasos"></ol>
+    </section>
 
     <main class="tarjeta" data-pestana="venta">
       <!-- novalidate: la validación la hacemos nosotros en app.js -->
@@ -174,7 +198,8 @@
       <header class="comprobante-encabezado">
         <p class="comprobante-rotulo">Comprobante interno de prueba - no fiscal</p>
         <h2 id="titulo-comprobante">Resumen de la compra</h2>
-        <p class="comprobante-datos">BoutiqueControl · Fecha: <time id="comprobante-fecha"></time></p>
+        <p class="comprobante-datos comprobante-boutique" id="comprobante-boutique">BoutiqueControl</p>
+        <p class="comprobante-datos">Fecha: <time id="comprobante-fecha"></time></p>
         <p class="comprobante-datos">Venta: <strong id="comprobante-numero">sin confirmar</strong></p>
       </header>
 
@@ -293,7 +318,7 @@
             <input id="alta-sku" type="text" maxlength="20" autocomplete="off" placeholder="Ej: JW-40-NEG">
           </div>
           <div class="campo">
-            <label for="alta-codigo">Código de barras</label>
+            <label for="alta-codigo">Código de barras (opcional)</label>
             <input id="alta-codigo" type="text" inputmode="numeric" maxlength="14" autocomplete="off" placeholder="Ej: 0078910000083">
           </div>
         </div>
@@ -468,11 +493,41 @@
       <p id="compras-cantidad" class="catalogo-cantidad" aria-live="polite"></p>
       <div id="compras-lista" class="compras-lista"></div>
     </section>
+
+    <!-- ===== Día 12: Mi boutique. La primera vez que entra una cuenta nueva, es lo único que se ve. ===== -->
+    <section id="boutique" data-pestana="boutique" class="tarjeta boutique" aria-labelledby="titulo-boutique">
+      <h2 id="titulo-boutique">Mi boutique</h2>
+      <p id="boutique-intro" class="ayuda boutique-intro">Estos datos salen en el comprobante. Solo el nombre es obligatorio.</p>
+      <form id="form-boutique" novalidate>
+        <div class="campo">
+          <label for="boutique-nombre">Nombre de la boutique</label>
+          <input id="boutique-nombre" type="text" maxlength="60" autocomplete="organization" placeholder="Ej: Boutique Aurora">
+        </div>
+        <div class="campo-doble">
+          <div class="campo">
+            <label for="boutique-ruc">RUC (opcional)</label>
+            <input id="boutique-ruc" type="text" maxlength="10" autocomplete="off" placeholder="Ej: 80012345-6">
+          </div>
+          <div class="campo">
+            <label for="boutique-telefono">Teléfono (opcional)</label>
+            <input id="boutique-telefono" type="tel" maxlength="30" autocomplete="off" placeholder="Ej: 0981 123 456">
+          </div>
+        </div>
+        <div class="campo">
+          <label for="boutique-direccion">Dirección (opcional)</label>
+          <input id="boutique-direccion" type="text" maxlength="80" autocomplete="off" placeholder="Ej: Av. España 1234, Asunción">
+        </div>
+        <button type="submit" id="guardar-boutique" class="principal">Guardar</button>
+      </form>
+      <div id="mensaje-boutique" class="mensaje" aria-live="polite" hidden></div>
+      <p class="ayuda">Tus datos son solo tuyos: otras cuentas no ven tus prendas, compras ni ventas.
+        Es una prueba piloto: el comprobante es interno y no reemplaza a la factura.</p>
+    </section>
     </div>
 
     <footer class="pie">
-      <span>Boutique · Mostrador</span>
-      <span>Datos ficticios · Versión <span id="version-app"></span></span>
+      <span><a href="guia.html" target="_blank" rel="noopener">Guía de uso</a></span>
+      <span>Versión piloto <span id="version-app"></span></span>
     </footer>
   </div>
 
@@ -489,5 +544,6 @@
   <script src="nube.js"></script>
   <script src="app.js"></script>
   <script src="compras.js"></script>
+  <script src="boutique.js"></script>
 </body>
 </html>

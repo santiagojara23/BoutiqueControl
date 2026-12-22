@@ -17,6 +17,8 @@ const ARCHIVOS = [
   "app.js",
   "nube.js",
   "compras.js",
+  "boutique.js", // Día 12
+  "guia.html", // Día 12: guía para la persona que prueba el piloto
   "version.js",
   "vendor/supabase.js",
   "manifest.webmanifest",
@@ -66,6 +68,13 @@ self.addEventListener("fetch", (evento) => {
         }
         return respuesta;
       })
-      .catch(() => caches.match(pedido, { ignoreSearch: true }).then((guardada) => guardada || caches.match("index.html")))
+      .catch(() => caches.match(pedido, { ignoreSearch: true }).then((guardada) => guardada || caches.match("index.html")).then(sinRedireccion))
   );
 });
+
+// Día 12: Cloudflare redirige guia.html a /guia, y el navegador no acepta abrir una página
+// guardada que vino de una redirección. Se arma una respuesta nueva con el mismo contenido.
+function sinRedireccion(respuesta) {
+  if (!respuesta || !respuesta.redirected) return respuesta;
+  return new Response(respuesta.body, { status: respuesta.status, headers: respuesta.headers });
+}
