@@ -52,11 +52,17 @@
         </div>
         <div class="campo">
           <label for="acceso-clave">Contraseña</label>
-          <input id="acceso-clave" type="password" autocomplete="current-password">
+          <div class="clave-con-boton">
+            <input id="acceso-clave" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false">
+            <button type="button" class="ver-clave" data-ver="acceso-clave" aria-label="Mostrar la contraseña">Ver</button>
+          </div>
         </div>
         <div class="campo" id="campo-acceso-clave2" hidden>
           <label for="acceso-clave2">Repetí la contraseña</label>
-          <input id="acceso-clave2" type="password" autocomplete="new-password">
+          <div class="clave-con-boton">
+            <input id="acceso-clave2" type="password" autocomplete="new-password" autocapitalize="none" spellcheck="false">
+            <button type="button" class="ver-clave" data-ver="acceso-clave2" aria-label="Mostrar la contraseña">Ver</button>
+          </div>
           <p class="ayuda">Mínimo 8 caracteres. Anotala: por ahora no se puede recuperar por correo.</p>
         </div>
         <button type="submit" id="entrar" class="principal">Entrar</button>

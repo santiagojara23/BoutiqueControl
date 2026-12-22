@@ -786,6 +786,9 @@ auth.users (cuentas, las maneja Supabase)
 ### Migración sin perder datos
 `supabase/migracion-dia-12.sql` agrega la columna vacía, le asigna los datos que ya existían a la cuenta demo (UPDATE) y recién ahí la hace obligatoria (`not null`). Va entre `begin` y `commit`, y se puede correr dos veces. Además, en Supabase hay que activar «Allow new users to sign up» y desactivar «Confirm email».
 
+### Agregado en la 12.0.1: ver la contraseña
+Cada contraseña tiene un botón «Ver» / «Ocultar», al entrar y al crear la cuenta. Cambia el `type` del campo entre `password` y `text`: el texto es el mismo, solo cambia si se tapa. Al enviar el formulario, cambiar de modo o salir, vuelve a taparse.
+
 ### Errores corregidos
 | Error | Qué pasaba | Arreglo |
 |---|---|---|

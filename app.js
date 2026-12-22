@@ -1532,8 +1532,26 @@ function cambiarModoAcceso(modo) {
   mensajeAcceso.hidden = true;
   campoAccesoClave.value = "";
   campoAccesoClave2.value = "";
+  ocultarClaves();
 }
 botonModoAcceso.addEventListener("click", () => cambiarModoAcceso(modoAcceso === "crear" ? "entrar" : "crear"));
+
+// Botón «Ver» / «Ocultar» de cada contraseña: cambia el tipo del campo.
+// Con type="password" el navegador tapa las letras; con type="text" se leen. El valor es el mismo.
+const botonesVerClave = document.querySelectorAll(".ver-clave");
+function mostrarClave(boton, visible) {
+  document.getElementById(boton.dataset.ver).type = visible ? "text" : "password";
+  boton.textContent = visible ? "Ocultar" : "Ver";
+  boton.setAttribute("aria-label", visible ? "Ocultar la contraseña" : "Mostrar la contraseña");
+}
+function ocultarClaves() {
+  botonesVerClave.forEach((boton) => mostrarClave(boton, false));
+}
+botonesVerClave.forEach((boton) => {
+  boton.addEventListener("click", () => {
+    mostrarClave(boton, document.getElementById(boton.dataset.ver).type === "password");
+  });
+});
 
 function mostrarMensajeAcceso(tipo, texto) {
   mensajeAcceso.className = `mensaje ${tipo}`;
@@ -1561,6 +1579,7 @@ formAcceso.addEventListener("submit", async (evento) => {
     mostrarMensajeAcceso("error", problema);
     return;
   }
+  ocultarClaves(); // ya no hace falta verla mientras se envía
   botonEntrar.disabled = true; // evita crear la cuenta dos veces con un doble toque
   const resultado = modoAcceso === "crear" ? await crearCuenta(email, clave) : await iniciarSesion(email, clave);
   botonEntrar.disabled = false;

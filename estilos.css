@@ -1651,6 +1651,41 @@ button.reponer {
   display: none !important;
 }
 
+/* Contraseña con el botón «Ver» adentro, a la derecha */
+.clave-con-boton {
+  position: relative;
+}
+
+.clave-con-boton input {
+  padding-right: 96px;
+}
+
+.clave-con-boton .ver-clave {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: auto;
+  min-width: 64px;
+  margin: 0;
+  padding: 0 14px;
+  border: 0;
+  background: transparent;
+  color: #0b2545;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-decoration: underline;
+  text-transform: none;
+  letter-spacing: 0;
+  cursor: pointer;
+}
+
+.clave-con-boton .ver-clave:focus-visible {
+  outline: 3px solid #0b2545;
+  outline-offset: -6px;
+}
+
 /* "¿Primera vez? Crear una cuenta" y el enlace a la guía, debajo del formulario de acceso */
 .acceso-cambiar {
   margin: 14px 0 0;
